@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Quill: control the mouse from your keyboard</title>
+<meta name="description" content="Press CapsLock and H J K L move the pointer. Press it again to type. Free and open source, for Omarchy.">
+<link rel="canonical" href="https://smalik2811.github.io/quill/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quill: control the mouse from your keyboard">
+<meta property="og:description" content="Press CapsLock and H J K L move the pointer. Press it again to type. For Omarchy.">
+<meta property="og:url" content="https://smalik2811.github.io/quill/">
+<meta property="og:image" content="https://smalik2811.github.io/quill/preview.png">
+<meta property="og:image:alt" content="Move the mouse without touching it. The H, J, K and L keys are highlighted.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="demo.js" defer></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="#main"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Quill</a>
+  <nav aria-label="Main">
+    <a href="#install">Install</a>
+    <a href="https://github.com/smalik2811/quill">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <h1>Move the mouse without touching it.</h1>
+    <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a>.</p>
+  </section>
+
+  <section class="demo wrap" aria-labelledby="demo-title">
+    <h2 id="demo-title" class="sr">Try Quill</h2>
+    <div class="stage">
+      <div class="screen" id="screen" tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
+        <div class="bar"><span>1</span><span>2</span><span>3</span><i class="mode" id="mode"></i><b id="mode-name">Keyboard mode</b></div>
+        <div class="win note"><p>notes.txt</p><div id="note"></div></div>
+        <div class="win page"><p>Quill feather</p>
+          <div class="scroller" id="scroller">
+            <p>A quill is a pen made from the flight feather of a large bird, most often a goose.</p>
+            <p>The hollow shaft holds the ink, which runs to the tip as you write.</p>
+            <p>Writers cut the tip again whenever it wore down, with a small blade they called a penknife.</p>
+            <p>Right-handed writers liked feathers from the left wing, since those curve away from the eyes.</p>
+            <p>For over a thousand years, most of what people wrote in Europe was written this way.</p>
+            <p>You scrolled to the end, and your hands stayed where they were.</p>
+          </div>
+        </div>
+        <div class="win dialog"><p>Save changes?</p><div class="choices"><span class="target" id="target">Save</span><span id="other">Not now</span></div></div>
+        <div class="menu" id="menu" hidden>Copy<br>Paste<br>Select all</div>
+        <svg class="pointer" id="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v17l4.6-4.2L11.600 21.500l3-1.300-3-6.500H18z"/></svg>
+        <button class="start" id="start" type="button">Try it with your keyboard</button>
+      </div>
+      <ol class="tasks" id="tasks">
+        <li>Press <kbd>CapsLock</kbd></li>
+        <li>Move onto <b>Save</b> with <span class="keys"><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span></li>
+        <li>Click it with <kbd>N</kbd></li>
+        <li>Hold <kbd>S</kbd> and press <kbd>J</kbd> to scroll</li>
+        <li>Press <kbd>CapsLock</kbd> again and type</li>
+      </ol>
+    </div>
+    <p class="say" id="say" role="status">Watch it work, or take over. On a touchscreen, use the keys below.</p>
+    <div class="board" id="board" aria-hidden="true"></div>
+    <dl class="legend">
+      <div class="k-move"><dt><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></dt><dd>Move left, down, up, right. Hold two for a diagonal.</dd></div>
+      <div class="k-click"><dt><kbd>N</kbd> <kbd>E</kbd> <kbd>M</kbd> <kbd>R</kbd></dt><dd>N or E is a left click, M or R a right click. Hold one while moving to drag.</dd></div>
+      <div class="k-hold"><dt><kbd>A</kbd> <kbd>S</kbd> <kbd>Z</kbd></dt><dd>Hold one with the movement keys to go slowly, scroll or zoom.</dd></div>
+      <div class="k-nav"><dt><kbd>Q</kbd> <kbd>W</kbd></dt><dd>Back and forward in browsers and file managers.</dd></div>
+    </dl>
+  </section>
+
+  <section class="why wrap">
+    <h2>What changes when the mouse is under your fingers</h2>
+    <div class="reasons">
+      <p><b>You stop reaching.</b> Click a button in the middle of a sentence, then carry on typing. Your hands stay on the home row.</p>
+      <p><b>Your shortcuts still work.</b> Super, Ctrl, Alt and Shift combinations do what they always did, even while you are moving the pointer.</p>
+      <p><b>You can't get stuck.</b> After 10 seconds without a key press, Quill goes back to typing by itself. You can change the time or turn it off.</p>
+    </div>
+  </section>
+
+  <section class="curve wrap">
+    <div>
+      <h2>Slow enough to aim, fast enough to cross the screen</h2>
+      <p>A tap nudges the pointer. Keep holding and it speeds up smoothly, then eases off near the edge of the screen so you don't overshoot. For the last few pixels, hold <kbd>A</kbd>.</p>
+      <p>Too fast or too slow? <code>quill speed 120</code> changes it at once.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 480 260" role="img" aria-label="Pointer speed over one second of holding a key: 60 units per second at the start, 160 after 150 milliseconds, 1000 after about half a second, and 1820 after one second.">
+        <path class="axis" d="M44 16V220H464"/>
+        <path class="line" id="curve"/>
+        <circle id="dot" r="7"/>
+        <text x="44" y="244">0</text><text x="248" y="244" text-anchor="middle">0.5 s</text><text x="464" y="244" text-anchor="end">1 s held</text>
+        <text x="52" y="28">pointer speed</text>
+      </svg>
+    </figure>
+  </section>
+
+  <section class="yours wrap">
+    <h2>Set it up your way</h2>
+    <p class="lead">Changes apply straight away. No restart, and no <code>sudo</code>.</p>
+    <div class="pair">
+      <div>
+        <h3>Choose your own keys</h3>
+        <p>Run <code>quill config edit</code> to open the settings. If you make a mistake, Quill explains it and keeps the keys you had.</p>
+<pre><code>timeout = 30           # seconds; 0 = never
+
+[move]
+left = ["h", "left"]   # two keys, one action
+
+[click]
+middle = ["space"]</code></pre>
+      </div>
+      <div>
+        <h3>See the mode in your bar</h3>
+        <p>A square means you are typing, and a triangle means you are pointing. Click it to choose which keyboard Quill uses.</p>
+        <div class="modes"><span><i class="mode"></i>Keyboard mode</span><span><i class="mode on"></i>Pointer mode</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust wrap">
+    <h2>It reads your keyboard, so here is what it can do</h2>
+    <p>To tell a pointer key from a letter, Quill has to see every key you press. It can also type and move the pointer. That is a lot of trust, so it is kept in a tight box:</p>
+    <ul>
+      <li><b>No network.</b> The service is not allowed to connect to the internet.</li>
+      <li><b>Its own user.</b> It runs under a separate account, not as root and not as you.</li>
+      <li><b>Private crash reports.</b> Nothing is sent. <code>quill report</code> prints a report without keys, names or file paths, for you to read first.</li>
+      <li><b>Open source.</b> <a href="https://github.com/smalik2811/quill">Read the code</a>, or build it yourself.</li>
+    </ul>
+  </section>
+
+  <section class="install wrap" id="install">
+    <h2>Install Quill</h2>
+    <p>For Omarchy on a 64-bit Intel or AMD computer. Paste this into a terminal:</p>
+    <div class="cmd">
+<pre><code id="cmd">curl -fLO https://github.com/smalik2811/quill/releases/latest/download/quill-linux-amd64.tar.gz
+curl -fLO https://github.com/smalik2811/quill/releases/latest/download/quill-linux-amd64.tar.gz.sha256
+sha256sum -c quill-linux-amd64.tar.gz.sha256 &amp;&amp;
+tar -xzf quill-linux-amd64.tar.gz &amp;&amp;
+sudo ./quill install</code></pre>
+      <button type="button" id="copy">Copy</button>
+    </div>
+    <p>Then press <kbd>CapsLock</kbd>. It starts by itself from now on, and <code>sudo quill uninstall</code> removes it.</p>
+    <p>The <a href="https://github.com/smalik2811/quill#readme">README</a> covers building from source and every setting. Something wrong? <a href="https://github.com/smalik2811/quill/issues/new/choose">Report a problem</a>.</p>
+  </section>
+</main>
+
+<footer class="wrap">Quill is free software under the GPL v3. This page sets no cookies and loads nothing from other sites.</footer>
+
+<svg class="sr" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><mask id="m"><rect width="64" height="64" fill="#000"/><g transform="translate(29 30.25) rotate(-25) scale(.8)" stroke-linejoin="round"><path d="M0-18L15.500 15Q7.500 10 0 10T-15.500 15Z" fill="#fff" stroke="#fff" stroke-width="8"/><path d="M0-8L4.500 3H-4.500Z" fill="#000" stroke="#000" stroke-width="2"/></g></mask><rect x="4" y="4" width="56" height="56" rx="15" fill="none" stroke="currentColor" stroke-width="5"/><rect width="64" height="64" fill="currentColor" mask="url(#m)"/></symbol></svg>
+</body>
+</html>
