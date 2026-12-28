@@ -28,14 +28,12 @@
 </header>
 
 <main id="main">
-  <section class="hero wrap">
-    <h1>Move the mouse without touching it.</h1>
-    <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a>.</p>
-  </section>
-
-  <section class="demo wrap" aria-labelledby="demo-title">
-    <h2 id="demo-title" class="sr">Try Quill</h2>
-    <div class="stage" id="stage">
+  <section class="demo wrap">
+    <div class="stage">
+      <div class="intro">
+        <h1>Move the mouse without touching it.</h1>
+        <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a>.</p>
+      </div>
       <div class="laptop">
       <div class="screen" id="screen" tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
         <div class="bar"><span>1</span><span>2</span><span>3</span><i class="mode" id="mode"></i><b id="mode-name">Keyboard mode</b></div>
@@ -58,7 +56,7 @@
       <div class="board" id="board" aria-hidden="true"></div>
       </div>
       <div class="side">
-      <p class="say" id="say" role="status">Watch it work, or take over. On a touchscreen, use the keys under the screen.</p>
+      <p class="say" id="say" role="status">Watch it work, or take over.<span class="touch"> Use the keys under the screen.</span></p>
       <ol class="tasks" id="tasks">
         <li>Press <kbd>CapsLock</kbd></li>
         <li>Move onto <b>Save</b> with <span class="keys"><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span></li>

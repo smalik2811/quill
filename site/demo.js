@@ -129,7 +129,7 @@ function axis(minus, plus, at, size, dt) {
   if (!down("KeyA")) speed = speedAfter(t) * (1 - friction(dir > 0 ? size - at : at, size, t));
   return dir * speed * NORMAL_SPEED * dt;
 }
-let last = performance.now(), wasOnTarget = false, offset = 0;
+let last = performance.now(), wasHovered, offset = 0;
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
@@ -154,8 +154,12 @@ function frame(now) {
     for (const [code, t] of held) held.set(code, t + dt);
     if (over(target)) finish(1);
   }
-  const onTarget = pointing && over(target);
-  if (onTarget !== wasOnTarget) target.classList.toggle("over", wasOnTarget = onTarget);
+  const hovered = pointing ? [target, other].find(over) : undefined;
+  if (hovered !== wasHovered) {
+    wasHovered?.classList.remove("over");
+    hovered?.classList.add("over");
+    wasHovered = hovered;
+  }
   // The tip of the arrow is at 4,2 in its 24-unit drawing.
   const size = pointer.clientWidth / 24;
   pointer.style.transform = `translate(${pos.x * screen.clientWidth - 4 * size}px, ${pos.y * screen.clientHeight - 2 * size}px)`;
@@ -190,8 +194,8 @@ function takeOver() {
   reset();
   screen.classList.add("live");
   $("say").textContent = "Your keyboard controls this screen now. Press Esc to leave.";
-  const box = $("stage").getBoundingClientRect(), laptop = screen.parentElement.getBoundingClientRect();
-  if (box.top < 0 || laptop.bottom > innerHeight) $("stage").scrollIntoView({ behavior: calm ? "auto" : "smooth" });
+  const laptop = screen.parentElement, box = laptop.getBoundingClientRect();
+  if (box.top < 0 || box.bottom > innerHeight) laptop.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
 }
 function leave() {
   if (!live) return;
