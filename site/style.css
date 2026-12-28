@@ -88,6 +88,8 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .row { display: flex; gap: .4rem; }
 .key { flex: 1 1 0; min-width: 0; height: 2.75rem; padding: .35rem .5rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--cap); color: var(--soft); border-radius: 8px; box-shadow: 0 4px 0 var(--edge); font-weight: 700; line-height: 1; cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
 .key small { font-weight: 550; font-size: .72rem; white-space: nowrap; }
+.tray { container-type: inline-size; }
+@container (max-width: 47rem) { .key small[data-short] { font-size: 0; } .key small[data-short]::after { content: attr(data-short); font-size: .72rem; } }
 .key.caps { flex-grow: 1.9; color: var(--ink); } .key.pad { flex-grow: .5; visibility: hidden; } .key.pad2 { flex-grow: 1.9; visibility: hidden; } .key.pad3 { flex-grow: 2.4; visibility: hidden; }
 .key.move { background: var(--move-bg); color: var(--move); } .key.click { background: var(--click-bg); color: var(--click); }
 .key.hold { background: var(--hold-bg); color: var(--hold); } .key.nav { background: var(--nav-bg); color: var(--nav); }
@@ -134,8 +136,8 @@ footer { color: var(--soft); padding-block: 5rem 2.5rem; font-size: .95rem; }
 }
 @media (max-width: 40rem) {
   .screen { aspect-ratio: 4/3; }
-  .board { padding: .5rem; margin-inline: -.75rem; } .board, .row { gap: .25rem; }
-  .key { padding: .35rem .3rem; } .key small { font-size: .56rem; }
+  .tray { margin-inline: -.75rem; } .board { padding: .5rem; } .board, .row { gap: .25rem; }
+  .key { padding: .35rem .3rem; } .key small, .key small[data-short]::after { font-size: .56rem; }
   .guide { grid-template-columns: 1fr; gap: 2rem; }
   .cmd pre { padding-right: 1.25rem; } .cmd button { position: static; width: 100%; margin-top: .6rem; min-height: 2.9rem; }
   .page { bottom: 46%; } .dialog { top: 56.5%; } .choices { padding: .8em; }

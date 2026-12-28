@@ -15,7 +15,7 @@ const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // --- keyboard picture
 const ROLES = {
   KeyQ: ["nav", "back"], KeyW: ["nav", "next"], KeyE: ["click", "click"], KeyR: ["click", "right"],
-  KeyA: ["hold", "slow"], KeyS: ["hold", "scroll"], KeyZ: ["hold", "zoom"],
+  KeyA: ["hold", "accurate", "aim"], KeyS: ["hold", "scroll"], KeyZ: ["hold", "zoom"],
   KeyH: ["move", "left"], KeyJ: ["move", "down"], KeyK: ["move", "up"], KeyL: ["move", "right"],
   KeyN: ["click", "click"], KeyM: ["click", "right"], CapsLock: ["caps", "switch"],
 };
@@ -24,12 +24,13 @@ for (const [before, letters, after] of [["pad", "QWERTYUIOP", "pad"], ["caps", "
   const row = document.createElement("div");
   row.className = "row";
   const add = (code, label) => {
-    const key = document.createElement("div"), [role, hint] = ROLES[code] || ["", ""];
+    const key = document.createElement("div"), [role, hint, short] = ROLES[code] || ["", ""];
     key.className = "key " + (code ? role : label);
     if (code) {
       key.append(code === "CapsLock" ? "Caps" : label);
       const small = document.createElement("small");
       small.textContent = hint;
+      if (short) small.dataset.short = short; // for when the keys are too narrow
       key.append(small);
       key.dataset.code = code;
       caps[code] = key;
