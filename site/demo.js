@@ -190,6 +190,8 @@ function takeOver() {
   reset();
   screen.classList.add("live");
   $("say").textContent = "Your keyboard controls this screen now. Press Esc to leave.";
+  const box = $("stage").getBoundingClientRect(), laptop = screen.parentElement.getBoundingClientRect();
+  if (box.top < 0 || laptop.bottom > innerHeight) $("stage").scrollIntoView({ behavior: calm ? "auto" : "smooth" });
 }
 function leave() {
   if (!live) return;

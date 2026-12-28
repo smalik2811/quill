@@ -24,7 +24,7 @@ a { color: inherit; text-decoration-thickness: 2px; text-decoration-color: var(-
 a:hover { color: var(--move); }
 :focus-visible { outline: 3px solid var(--move); outline-offset: 3px; border-radius: 6px; }
 h1, h2, h3 { font-stretch: 112%; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; margin: 0; }
-h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 800; max-width: 17ch; letter-spacing: -.035em; line-height: 1; }
+h1 { font-size: clamp(2.2rem, 4.6vw, 3.3rem); font-weight: 800; max-width: 17ch; letter-spacing: -.035em; line-height: 1; }
 h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); font-weight: 750; max-width: 24ch; }
 h3 { font-size: 1.2rem; font-weight: 700; }
 p { max-width: 62ch; }
@@ -32,15 +32,19 @@ p { max-width: 62ch; }
 code, pre { font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; font-size: .9em; }
 kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; padding: .32em .5em; min-width: 1.75em; text-align: center; white-space: nowrap; background: var(--cap); color: var(--ink); border-radius: 6px; box-shadow: 0 2px 0 var(--edge); }
 
-.top { display: flex; justify-content: space-between; align-items: center; padding-block: 1.25rem; }
+.top { display: flex; justify-content: space-between; align-items: center; padding-block: 1rem; }
 .top nav { display: flex; gap: 1.5rem; }
 .brand { display: flex; align-items: center; gap: .6rem; font-weight: 750; font-size: 1.2rem; text-decoration: none; }
 .brand svg { width: 2rem; height: 2rem; }
 
-.hero { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1rem 3rem; align-items: end; padding-block: 1rem 1.75rem; }
+.hero { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1rem 3rem; align-items: end; padding-block: .25rem 1.5rem; }
 .hero p { margin: 0; }
 
-.stage { display: grid; grid-template-columns: 1fr 15rem; gap: 1.25rem; }
+/* The screen and the keyboard belong together, so they are sized to both fit in
+   the window: what is above them and the keyboard take about 24.5rem. */
+.stage { --w: clamp(33rem, (100svh - 24.5rem) * 2, 52rem); display: grid; grid-template-columns: minmax(0, var(--w)) minmax(14rem, 1fr); gap: 2rem; scroll-margin: 1rem; }
+.laptop { display: grid; gap: .5rem; align-content: start; }
+.side { display: flex; flex-direction: column; gap: .75rem; }
 .screen { position: relative; aspect-ratio: 2/1; background: var(--screen); border-radius: 14px; overflow: hidden; container-type: inline-size; color: #e9ecf8; user-select: none; }
 .screen:focus { outline: 4px solid var(--move); outline-offset: 4px; }
 .bar { position: absolute; inset: 0 0 auto; height: 4.4cqw; padding-inline: 1.6cqw; display: flex; align-items: center; gap: 1.4cqw; font-size: max(1.7cqw, 9px); background: #10162e; }
@@ -71,17 +75,17 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .start:hover { background: #dbe1ff; }
 .live .start { display: none; }
 
-.tasks { list-style: none; margin: 0; padding: 0; display: grid; align-content: space-between; gap: .5rem; counter-reset: t; line-height: 1.75; }
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; counter-reset: t; line-height: 1.75; }
 .tasks li { counter-increment: t; padding: .5rem 0 .5rem 2.4rem; position: relative; color: var(--soft); }
 .tasks li::before { content: counter(t); position: absolute; left: 0; top: .6rem; width: 1.6rem; height: 1.6rem; border-radius: 6px; border: 2px solid currentColor; display: grid; place-items: center; font-size: .85rem; font-weight: 700; line-height: 1; }
 .tasks li.now { color: var(--ink); }
 .tasks li.now::before { background: var(--move); border-color: var(--move); color: var(--bg); }
 .tasks li.done::before { content: "\2713"; background: var(--nav-bg); border-color: var(--nav-bg); color: var(--nav); }
-.say { margin: .8rem 0; min-height: 1.6em; }
+.say { margin: 0; min-height: 4.8em; }
 
-.board { --u: calc((100% - 11 * .4rem) / 12); display: grid; gap: .4rem; padding: .9rem; background: color-mix(in srgb, var(--edge) 55%, var(--bg)); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.board { display: grid; gap: .4rem; padding: .6rem .6rem .75rem; background: color-mix(in srgb, var(--edge) 55%, var(--bg)); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .row { display: flex; gap: .4rem; }
-.key { flex: 1 1 0; min-width: 0; height: clamp(2.7rem, 5vw, 3.2rem); padding: .4rem .5rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--cap); color: var(--soft); border-radius: 8px; box-shadow: 0 4px 0 var(--edge); font-weight: 700; line-height: 1; cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
+.key { flex: 1 1 0; min-width: 0; height: 2.75rem; padding: .35rem .5rem; display: flex; flex-direction: column; justify-content: space-between; background: var(--cap); color: var(--soft); border-radius: 8px; box-shadow: 0 4px 0 var(--edge); font-weight: 700; line-height: 1; cursor: pointer; transition: transform 60ms, box-shadow 60ms; }
 .key small { font-weight: 550; font-size: .72rem; white-space: nowrap; }
 .key.caps { flex-grow: 1.9; color: var(--ink); } .key.pad { flex-grow: .5; visibility: hidden; } .key.pad2 { flex-grow: 1.9; visibility: hidden; } .key.pad3 { flex-grow: 2.4; visibility: hidden; }
 .key.move { background: var(--move-bg); color: var(--move); } .key.click { background: var(--click-bg); color: var(--click); }
@@ -115,6 +119,7 @@ footer { color: var(--soft); padding-block: 5rem 2.5rem; font-size: .95rem; }
 @media (max-width: 56rem) {
   .hero, .stage, .curve, .pair, .reasons, .trust ul, .legend { grid-template-columns: 1fr; }
   .reasons { gap: 1.5rem; } .tasks { gap: 0; }
+  .stage { gap: 1rem; } .say { min-height: 3.2em; }
 }
 @media (max-width: 40rem) {
   .screen { aspect-ratio: 4/3; }

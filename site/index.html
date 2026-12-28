@@ -35,7 +35,8 @@
 
   <section class="demo wrap" aria-labelledby="demo-title">
     <h2 id="demo-title" class="sr">Try Quill</h2>
-    <div class="stage">
+    <div class="stage" id="stage">
+      <div class="laptop">
       <div class="screen" id="screen" tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
         <div class="bar"><span>1</span><span>2</span><span>3</span><i class="mode" id="mode"></i><b id="mode-name">Keyboard mode</b></div>
         <div class="win note"><p>notes.txt</p><div id="note"></div></div>
@@ -54,6 +55,10 @@
         <svg class="pointer" id="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v17l4.6-4.2L11.600 21.500l3-1.300-3-6.500H18z"/></svg>
         <button class="start" id="start" type="button">Try it with your keyboard</button>
       </div>
+      <div class="board" id="board" aria-hidden="true"></div>
+      </div>
+      <div class="side">
+      <p class="say" id="say" role="status">Watch it work, or take over. On a touchscreen, use the keys under the screen.</p>
       <ol class="tasks" id="tasks">
         <li>Press <kbd>CapsLock</kbd></li>
         <li>Move onto <b>Save</b> with <span class="keys"><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span></li>
@@ -61,9 +66,8 @@
         <li>Hold <kbd>S</kbd> and press <kbd>J</kbd> to scroll</li>
         <li>Press <kbd>CapsLock</kbd> again and type</li>
       </ol>
+      </div>
     </div>
-    <p class="say" id="say" role="status">Watch it work, or take over. On a touchscreen, use the keys below.</p>
-    <div class="board" id="board" aria-hidden="true"></div>
     <dl class="legend">
       <div class="k-move"><dt><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></dt><dd>Move left, down, up, right. Hold two for a diagonal.</dd></div>
       <div class="k-click"><dt><kbd>N</kbd> <kbd>E</kbd> <kbd>M</kbd> <kbd>R</kbd></dt><dd>N or E is a left click, M or R a right click. Hold one while moving to drag.</dd></div>
