@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "status.quill",
+  "name": "Quill",
+  "version": "1.0.0",
+  "author": "smalik2811",
+  "description": "Shows whether Quill is in keyboard or pointer mode",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Quill",
+    "description": "Shows whether Quill is in keyboard or pointer mode",
+    "category": "Input",
+    "allowMultiple": false,
+    "defaultSection": "centerEnd"
+  }
+}

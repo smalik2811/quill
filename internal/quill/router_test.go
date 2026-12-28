@@ -240,7 +240,7 @@ func TestRouter_PointerModeTimesOutAfterInactivity(t *testing.T) {
 		t.Fatalf("target = %v, want targetPointer", r.target)
 	}
 
-	// Inactivity for 11 seconds (exceeding pointerInactivityTimeout)
+	// Inactivity for 11 seconds (exceeding the default timeout)
 	cur = cur.Add(11 * time.Second)
 
 	// Send KEY_A press (keyboard key)

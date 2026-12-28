@@ -2,6 +2,7 @@ package quill
 
 import (
 	"log"
+	"math"
 	"syscall"
 	"time"
 
@@ -17,10 +18,11 @@ type ScreenScaleProvider interface {
 }
 
 type movementState struct {
-	activeKey    evdev.EvCode // Tracks most recently pressed active key
-	activeX      evdev.EvCode // Active horizontal key: KEY_H or KEY_L
-	activeY      evdev.EvCode // Active vertical key: KEY_J or KEY_K
-	pressTime    time.Duration
+	activeKey    evdev.EvCode  // Tracks most recently pressed active key
+	activeX      evdev.EvCode  // Active horizontal key: KEY_H or KEY_L
+	activeY      evdev.EvCode  // Active vertical key: KEY_J or KEY_K
+	pressX       time.Duration // When the horizontal key went down; each axis accelerates on its own
+	pressY       time.Duration // When the vertical key went down
 	lastTime     time.Duration
 	remainderX   float64
 	remainderY   float64
@@ -31,7 +33,8 @@ func (m *movementState) reset() {
 	m.activeKey = 0
 	m.activeX = 0
 	m.activeY = 0
-	m.pressTime = 0
+	m.pressX = 0
+	m.pressY = 0
 	m.lastTime = 0
 	m.remainderX = 0
 	m.remainderY = 0
@@ -95,108 +98,82 @@ func calculateFriction(distance, totalDim float64, held time.Duration) float64 {
 }
 
 // step advances movement calculation to time t and emits any accumulated integer travel.
-// Supports simultaneous diagonal movement across X and Y axes with vector normalization.
+// The axes accelerate independently, so a direction added later starts slowly
+// without changing the speed of the one already moving.
 func (m *movementState) step(mode pointerMode, t time.Duration) []*evdev.InputEvent {
 	if !m.isMoving() {
 		return nil
 	}
 
-	held := t - m.pressTime
-	if held < 0 {
-		held = 0
-	}
-
-	dt := t - m.lastTime
-	if dt < 0 {
-		dt = 0
-	}
-
-	dt = clampDuration(dt, 0, maxStepInterval)
+	dt := clampDuration(t-m.lastTime, 0, maxStepInterval)
 	m.lastTime = t
 
-	var curve speedCurve
+	curve, scale := normalCurve, 1.0
 	if mode == modePrecise {
 		curve = preciseCurve
-	} else {
-		curve = normalCurve
-	}
-
-	dist := travel(curve, held, dt)
-
-	// Dynamically scale travel according to active monitor metrics in normal mode
-	if mode == modeNormal {
-		if sp, ok := m.edgeProvider.(ScreenScaleProvider); ok {
-			if s := sp.ScreenScaleFactor(); s > 0 {
-				dist *= s
-			}
+	} else if sp, ok := m.edgeProvider.(ScreenScaleProvider); ok && mode == modeNormal {
+		// Adapt travel to the active monitor in normal mode
+		if s := sp.ScreenScaleFactor(); s > 0 {
+			scale = s
 		}
 	}
 
-	// When moving diagonally, normalize vector velocity by 1/sqrt(2) so scalar speed
-	// matches cardinal movement, preventing 41% diagonal overspeed.
-	diagScale := 1.0
-	if m.activeX != 0 && m.activeY != 0 {
-		const invSqrt2 = 0.7071067811865475
-		diagScale = invSqrt2
+	heldX, heldY := max(t-m.pressX, 0), max(t-m.pressY, 0)
+	var distX, distY float64
+	if m.activeX != 0 {
+		// A key pressed since the last step has not moved for all of dt.
+		distX = scale * travel(curve, heldX, min(dt, heldX))
+	}
+	if m.activeY != 0 {
+		distY = scale * travel(curve, heldY, min(dt, heldY))
+	}
+
+	// Limit the combined speed to that of the faster axis. At equal speeds this
+	// is the usual 1/sqrt(2); while one axis is still slow it changes little, so
+	// adding a direction does not cause a jolt.
+	if distX > 0 && distY > 0 {
+		limit := max(distX, distY) / math.Hypot(distX, distY)
+		distX *= limit
+		distY *= limit
 	}
 
 	var events []*evdev.InputEvent
-
-	// Process X-axis movement
-	if m.activeX != 0 {
-		distX := dist * diagScale
-		if m.edgeProvider != nil {
-			if distToEdge, totalDim, ok := m.edgeProvider.DistanceToEdge(m.activeX); ok {
-				friction := calculateFriction(distToEdge, totalDim, held)
-				distX *= (1.0 - friction)
-				if debugMovement {
-					log.Printf("edge friction X: distToEdge=%.1f totalDim=%.1f held=%v friction=%.3f", distToEdge, totalDim, held, friction)
-				}
-			}
-		}
-
-		distX += m.remainderX
-		wholeX, remX := takeWhole(distX)
-		m.remainderX = remX
-
-		if wholeX > 0 {
-			transX := evKeyToTranslation[m.activeX]
-			events = append(events, &evdev.InputEvent{
-				Type:  evdev.EV_REL,
-				Code:  transX.code,
-				Value: wholeX * transX.value,
-			})
-		}
+	if e := m.emit(m.activeX, distX, heldX, &m.remainderX); e != nil {
+		events = append(events, e)
 	}
-
-	// Process Y-axis movement
-	if m.activeY != 0 {
-		distY := dist * diagScale
-		if m.edgeProvider != nil {
-			if distToEdge, totalDim, ok := m.edgeProvider.DistanceToEdge(m.activeY); ok {
-				friction := calculateFriction(distToEdge, totalDim, held)
-				distY *= (1.0 - friction)
-				if debugMovement {
-					log.Printf("edge friction Y: distToEdge=%.1f totalDim=%.1f held=%v friction=%.3f", distToEdge, totalDim, held, friction)
-				}
-			}
-		}
-
-		distY += m.remainderY
-		wholeY, remY := takeWhole(distY)
-		m.remainderY = remY
-
-		if wholeY > 0 {
-			transY := evKeyToTranslation[m.activeY]
-			events = append(events, &evdev.InputEvent{
-				Type:  evdev.EV_REL,
-				Code:  transY.code,
-				Value: wholeY * transY.value,
-			})
-		}
+	if e := m.emit(m.activeY, distY, heldY, &m.remainderY); e != nil {
+		events = append(events, e)
 	}
-
 	return events
+}
+
+// emit turns the travel of one axis into an event, after edge friction. Travel
+// too small for a whole unit is kept in remainder.
+func (m *movementState) emit(key evdev.EvCode, dist float64, held time.Duration, remainder *float64) *evdev.InputEvent {
+	if key == 0 {
+		return nil
+	}
+	if m.edgeProvider != nil {
+		if distToEdge, totalDim, ok := m.edgeProvider.DistanceToEdge(key); ok {
+			friction := calculateFriction(distToEdge, totalDim, held)
+			dist *= 1.0 - friction
+			if debugMovement {
+				log.Printf("edge friction: distToEdge=%.1f totalDim=%.1f held=%v friction=%.3f", distToEdge, totalDim, held, friction)
+			}
+		}
+	}
+
+	whole, rem := takeWhole(dist + *remainder)
+	*remainder = rem
+	if whole == 0 {
+		return nil
+	}
+	translation := evKeyToTranslation[key]
+	return &evdev.InputEvent{
+		Type:  evdev.EV_REL,
+		Code:  translation.code,
+		Value: whole * translation.value,
+	}
 }
 
 func (m *movementState) handle(mode pointerMode, iEvent *evdev.InputEvent) []*evdev.InputEvent {
@@ -212,16 +189,16 @@ func (m *movementState) handle(mode pointerMode, iEvent *evdev.InputEvent) []*ev
 		wasMoving := m.isMoving()
 
 		if isXAxis(iEvent.Code) {
-			if m.activeX != 0 && m.activeX != iEvent.Code {
-				// Reversing X direction: reset ramp for smooth turnaround
-				m.pressTime = t
+			if m.activeX != iEvent.Code {
+				// A new or reversed direction accelerates from the start
+				m.pressX = t
 			}
 			m.activeX = iEvent.Code
 			m.remainderX = 0
 		} else if isYAxis(iEvent.Code) {
-			if m.activeY != 0 && m.activeY != iEvent.Code {
-				// Reversing Y direction: reset ramp for smooth turnaround
-				m.pressTime = t
+			if m.activeY != iEvent.Code {
+				// A new or reversed direction accelerates from the start
+				m.pressY = t
 			}
 			m.activeY = iEvent.Code
 			m.remainderY = 0
@@ -230,7 +207,6 @@ func (m *movementState) handle(mode pointerMode, iEvent *evdev.InputEvent) []*ev
 		m.activeKey = iEvent.Code
 
 		if !wasMoving {
-			m.pressTime = t
 			m.lastTime = t
 		}
 

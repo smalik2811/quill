@@ -358,3 +358,60 @@ func TestMovement_DiagonalReleaseOneAxisContinuesOther(t *testing.T) {
 		t.Errorf("expected isMoving to be false after releasing both axes")
 	}
 }
+
+// hold runs the 10ms ticker's steps from one time to another and sums the travel.
+func hold(m *movementState, mode pointerMode, from, to time.Duration) (x, y int32) {
+	for t := from + tickerInterval; t <= to; t += tickerInterval {
+		for _, e := range m.step(mode, t) {
+			if e.Code == evdev.REL_X {
+				x += e.Value
+			} else {
+				y += e.Value
+			}
+		}
+	}
+	return x, y
+}
+
+func TestMovement_AddedDirectionAcceleratesOnItsOwn(t *testing.T) {
+	const ms = time.Millisecond
+	near := func(name string, got, want int32, tolerance float64) {
+		t.Helper()
+		if math.Abs(float64(got-want)) > tolerance {
+			t.Errorf("%s = %d, want about %d", name, got, want)
+		}
+	}
+
+	// What pressing only up looks like, and moving right without interruption.
+	up := &movementState{}
+	up.handle(modeNormal, inAt(evdev.KEY_K, evPress, 0))
+	_, freshUp := hold(up, modeNormal, 0, 100*ms)
+	right := &movementState{}
+	right.handle(modeNormal, inAt(evdev.KEY_L, evPress, 0))
+	hold(right, modeNormal, 0, 1000*ms)
+	steadyRight, _ := hold(right, modeNormal, 1000*ms, 1100*ms)
+
+	// Move right for a second, then add up.
+	m := &movementState{}
+	m.handle(modeNormal, inAt(evdev.KEY_L, evPress, 0))
+	hold(m, modeNormal, 0, 1000*ms)
+	m.handle(modeNormal, inAt(evdev.KEY_K, evPress, 1000*ms))
+	x, y := hold(m, modeNormal, 1000*ms, 1100*ms)
+	near("upward travel after adding up", y, freshUp, 1)
+	near("rightward travel after adding up", x, steadyRight, 0.02*float64(steadyRight))
+
+	// Once both are at full speed, the total speed is that of a single direction.
+	hold(m, modeNormal, 1100*ms, 4000*ms)
+	x, y = hold(m, modeNormal, 4000*ms, 4500*ms)
+	near("total diagonal travel", int32(math.Hypot(float64(x), float64(y))), 1000, 10)
+	near("diagonal balance", x, -y, 2)
+
+	// Letting go of right leaves the speed upwards; pressing it again starts slowly.
+	m.handle(modeNormal, inAt(evdev.KEY_L, evRelease, 4500*ms))
+	x, y = hold(m, modeNormal, 4500*ms, 4600*ms)
+	near("upward travel alone", y, -200, 3)
+	near("rightward travel after release", x, 0, 0)
+	m.handle(modeNormal, inAt(evdev.KEY_L, evPress, 4600*ms))
+	x, _ = hold(m, modeNormal, 4600*ms, 4700*ms)
+	near("rightward travel when pressed again", x, -freshUp, 1)
+}

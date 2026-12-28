@@ -1,6 +1,8 @@
 package quill
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -17,9 +19,15 @@ type quillPointer struct {
 	mu         sync.Mutex
 	tickerStop chan struct{}
 	tickerWg   sync.WaitGroup
+
+	stopWatch context.CancelFunc
+
+	// pressCtrl presses or releases Ctrl on the virtual keyboard, for zooming.
+	pressCtrl func(down bool)
+	ctrlHeld  bool
 }
 
-func createQuillPointer() (*quillPointer, error) {
+func createQuillPointer(speed *pointerSpeed) (*quillPointer, error) {
 	pointerName := "Quill Pointer"
 
 	inputID := evdev.InputID{
@@ -42,28 +50,31 @@ func createQuillPointer() (*quillPointer, error) {
 		eventWriter: qPointer,
 		heldKeys:    []evdev.EvCode{},
 		closeFn: func() error {
-			return evdev.DestroyDevice(qPointer)
+			return errors.Join(evdev.DestroyDevice(qPointer), qPointer.Close())
 		},
 	}
+
+	hyprland := NewHyprlandClient(speed)
+	watchCtx, stopWatch := context.WithCancel(context.Background())
 
 	qp := &quillPointer{
 		virtualDevice: qPointerVirtual,
 		pointerMode:   modeNormal,
 		movement: movementState{
-			edgeProvider: NewHyprlandClient(),
+			edgeProvider: hyprland,
 		},
+		stopWatch: stopWatch,
 	}
 
-	go func() {
-		// Wait briefly for the compositor to register the new uinput device before configuring
-		time.Sleep(150 * time.Millisecond)
-		AutoConfigureCompositor(qp.movement.edgeProvider)
-	}()
+	go hyprland.watch(watchCtx)
 
 	return qp, nil
 }
 
 func (q *quillPointer) close() error {
+	if q.stopWatch != nil {
+		q.stopWatch()
+	}
 	q.mu.Lock()
 	q.stopTicker()
 	q.mu.Unlock()
@@ -75,6 +86,7 @@ func (q *quillPointer) reset() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.stopTicker()
+	q.holdZoomCtrl(false)
 	q.pointerMode = modeNormal
 	q.movement.reset()
 }
@@ -191,7 +203,20 @@ func (q *quillPointer) handleMode(iEvent *evdev.InputEvent) bool {
 			q.pointerMode = modeNormal
 		}
 	}
+	if oldMode == modeZoom && q.pointerMode != modeZoom {
+		q.holdZoomCtrl(false)
+	}
 	return q.pointerMode != oldMode
+}
+
+func (q *quillPointer) holdZoomCtrl(down bool) {
+	if q.ctrlHeld == down {
+		return
+	}
+	q.ctrlHeld = down
+	if q.pressCtrl != nil {
+		q.pressCtrl(down)
+	}
 }
 
 // For translation, delegates to the movement state.
@@ -220,28 +245,22 @@ func handleMotionEvent(qPointer *quillPointer, iEvent *evdev.InputEvent) []*evde
 		}
 
 	case modeZoom:
-		if iEvent.Value == evPress {
-			return nil
-		}
 		zoom, ok := evKeyToZoom[iEvent.Code]
 		if !ok {
 			return nil
 		}
+		if iEvent.Value == evPress {
+			// Held until zoom mode ends. Programs read the keyboard and the
+			// pointer separately, so pressing Ctrl around each step could
+			// arrive too late, or be over too early.
+			qPointer.holdZoomCtrl(true)
+			return nil
+		}
 		return []*evdev.InputEvent{
-			{
-				Type:  evdev.EV_KEY,
-				Code:  evdev.KEY_LEFTCTRL,
-				Value: evPress,
-			},
 			{
 				Type:  evdev.EV_REL,
 				Code:  zoom.code,
 				Value: zoom.value,
-			},
-			{
-				Type:  evdev.EV_KEY,
-				Code:  evdev.KEY_LEFTCTRL,
-				Value: evRelease,
 			},
 		}
 	}
@@ -317,6 +336,8 @@ const (
 // pointerCapabilities is the single source of truth for what the virtual pointer
 // declares to the kernel. Events using a code outside this set are silently
 // dropped by uinput, so tests assert every emitted event is covered here.
+// Only buttons: with a keyboard key, desktops would treat the pointer as a
+// keyboard as well, and Hyprland would give its mouse part another name.
 var pointerCapabilities = map[evdev.EvType][]evdev.EvCode{
 	evdev.EV_KEY: {
 		evdev.BTN_LEFT,
@@ -326,7 +347,6 @@ var pointerCapabilities = map[evdev.EvType][]evdev.EvCode{
 		evdev.BTN_EXTRA,
 		evdev.BTN_BACK,
 		evdev.BTN_FORWARD,
-		evdev.KEY_LEFTCTRL,
 	},
 	evdev.EV_REL: {
 		evdev.REL_X,
@@ -364,13 +384,14 @@ var evKeyToTranslation = map[evdev.EvCode]struct {
 	},
 }
 
+// Positive values scroll up (REL_WHEEL) and right (REL_HWHEEL).
 var evKeyToScroll = map[evdev.EvCode]struct {
 	code  evdev.EvCode
 	value int32
 }{
 	evdev.KEY_H: {
 		code:  evdev.REL_HWHEEL,
-		value: 1,
+		value: -1,
 	},
 	evdev.KEY_J: {
 		code:  evdev.REL_WHEEL,
@@ -382,7 +403,7 @@ var evKeyToScroll = map[evdev.EvCode]struct {
 	},
 	evdev.KEY_L: {
 		code:  evdev.REL_HWHEEL,
-		value: -1,
+		value: 1,
 	},
 }
 

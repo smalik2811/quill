@@ -1,0 +1,2 @@
+# Install to /etc/modules-load.d/quill.conf (or /usr/lib/modules-load.d/ from a package).
+uinput

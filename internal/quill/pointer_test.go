@@ -179,8 +179,8 @@ func TestScroll_DirectionMapping(t *testing.T) {
 		code evdev.EvCode
 		val  int32
 	}{
-		{evdev.KEY_H, evdev.REL_HWHEEL, 1},
-		{evdev.KEY_L, evdev.REL_HWHEEL, -1},
+		{evdev.KEY_H, evdev.REL_HWHEEL, -1},
+		{evdev.KEY_L, evdev.REL_HWHEEL, 1},
 		{evdev.KEY_J, evdev.REL_WHEEL, -1},
 		{evdev.KEY_K, evdev.REL_WHEEL, 1},
 	}
@@ -214,21 +214,17 @@ func TestScroll_DirectionKeysNeverMoveCursor(t *testing.T) {
 	}
 }
 
-func TestZoom_InIsCtrlDownWheelUpCtrlUp(t *testing.T) {
+func TestZoom_InIsWheelUp(t *testing.T) {
 	got := newTestPointer(modeZoom).process(in(evdev.KEY_J, evRepeat))
 	assertPayload(t, got,
-		ev(evdev.EV_KEY, evdev.KEY_LEFTCTRL, evPress),
 		ev(evdev.EV_REL, evdev.REL_WHEEL, 1),
-		ev(evdev.EV_KEY, evdev.KEY_LEFTCTRL, evRelease),
 	)
 }
 
-func TestZoom_OutIsCtrlDownWheelDownCtrlUp(t *testing.T) {
+func TestZoom_OutIsWheelDown(t *testing.T) {
 	got := newTestPointer(modeZoom).process(in(evdev.KEY_K, evRepeat))
 	assertPayload(t, got,
-		ev(evdev.EV_KEY, evdev.KEY_LEFTCTRL, evPress),
 		ev(evdev.EV_REL, evdev.REL_WHEEL, -1),
-		ev(evdev.EV_KEY, evdev.KEY_LEFTCTRL, evRelease),
 	)
 }
 
@@ -242,25 +238,31 @@ func TestZoom_HorizontalKeysAreNoOps(t *testing.T) {
 	}
 }
 
-func TestZoom_CtrlIsBalanced(t *testing.T) {
-	for _, k := range []evdev.EvCode{evdev.KEY_J, evdev.KEY_K} {
-		state := deviceState{}
-		downs, ups := 0, 0
-		for _, e := range payload(newTestPointer(modeZoom).process(in(k, evRepeat))) {
-			if e.Type == evdev.EV_KEY && e.Code == evdev.KEY_LEFTCTRL {
-				switch e.Value {
-				case evPress:
-					downs++
-				case evRelease:
-					ups++
-				}
-				state.apply([]*evdev.InputEvent{e})
-			}
-		}
-		if downs != ups || len(state) != 0 {
-			t.Errorf("%s: ctrl downs=%d ups=%d, still held=%v", evdev.KEYToString[k], downs, ups, state)
-		}
+func TestZoom_HoldsCtrlOnTheKeyboard(t *testing.T) {
+	ctrl := func(v int32) *evdev.InputEvent { return ev(evdev.EV_KEY, evdev.KEY_LEFTCTRL, v) }
+	r := newTestRouter()
+	r.route(in(evdev.KEY_CAPSLOCK, evRelease))
+	step := func(key evdev.EvCode, v inputVal, wantKeyboard, wantPointer []*evdev.InputEvent) {
+		t.Helper()
+		kb, ptr, _ := r.route(in(key, v))
+		assertPayload(t, payload(kb), wantKeyboard...)
+		assertPayload(t, payload(ptr), wantPointer...)
 	}
+	list := func(e ...*evdev.InputEvent) []*evdev.InputEvent { return e }
+	up, down := ev(evdev.EV_REL, evdev.REL_WHEEL, 1), ev(evdev.EV_REL, evdev.REL_WHEEL, -1)
+
+	step(evdev.KEY_Z, evPress, nil, nil) // no lone Ctrl tap
+	step(evdev.KEY_J, evPress, list(ctrl(evPress)), nil)
+	step(evdev.KEY_J, evRepeat, nil, list(up))
+	step(evdev.KEY_J, evRelease, nil, list(up))
+	step(evdev.KEY_K, evPress, nil, nil) // still held
+	step(evdev.KEY_K, evRelease, nil, list(down))
+	step(evdev.KEY_Z, evRelease, list(ctrl(evRelease)), nil)
+
+	// Leaving pointer mode while zooming must not leave Ctrl pressed.
+	step(evdev.KEY_Z, evPress, nil, nil)
+	step(evdev.KEY_J, evPress, list(ctrl(evPress)), nil)
+	step(evdev.KEY_CAPSLOCK, evRelease, list(ctrl(evRelease)), nil)
 }
 
 func TestClick_ButtonMapping(t *testing.T) {

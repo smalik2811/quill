@@ -1,0 +1,12 @@
+{
+  "tooltip.keyboard": "Quill: keyboard mode",
+  "tooltip.pointer": "Quill: pointer mode",
+  "menu.title": "Keyboard for Quill",
+  "menu.unavailable": "Could not get the keyboards from Quill. Try updating it.",
+  "menu.failed": "Could not switch to that keyboard. Is it still connected?",
+  "connection.built-in": "Built-in",
+  "connection.usb": "USB",
+  "connection.bluetooth": "Bluetooth",
+  "connection.virtual": "Virtual",
+  "connection.other": "Other connection"
+}

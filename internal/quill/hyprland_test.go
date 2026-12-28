@@ -1,12 +1,14 @@
 package quill
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -21,6 +23,7 @@ type mockHyprlandServer struct {
 	cursor    hyprlandCursorPos
 	badJSON   bool
 	lastCmds  []string
+	reply     string // to other commands; "ok" if empty
 	closeChan chan struct{}
 }
 
@@ -94,6 +97,7 @@ func (s *mockHyprlandServer) handleConn(conn net.Conn) {
 	badJSON := s.badJSON
 	mons := s.monitors
 	cur := s.cursor
+	reply := cmp.Or(s.reply, "ok")
 	s.mu.Unlock()
 
 	if badJSON {
@@ -109,7 +113,7 @@ func (s *mockHyprlandServer) handleConn(conn net.Conn) {
 		data, _ := json.Marshal(cur)
 		_, _ = conn.Write(data)
 	default:
-		_, _ = conn.Write([]byte("ok"))
+		_, _ = conn.Write([]byte(reply))
 	}
 }
 
@@ -128,19 +132,111 @@ func TestHyprland_FindSocket(t *testing.T) {
 	t.Setenv("HYPRLAND_INSTANCE_SIGNATURE", sig)
 	t.Setenv("XDG_RUNTIME_DIR", tmpDir)
 
-	got := findHyprlandSocket()
-	if got != sockFile {
-		t.Errorf("findHyprlandSocket() = %q, want %q", got, sockFile)
+	got := hyprlandSocketCandidates()
+	if len(got) != 1 || got[0] != sockFile {
+		t.Errorf("hyprlandSocketCandidates() = %q, want [%q]", got, sockFile)
 	}
 }
 
-func TestHyprland_NewHyprlandClient_Lifecycle(t *testing.T) {
-	client := NewHyprlandClient()
-	if client != nil {
-		sock := findHyprlandSocket()
-		if sock == "" {
-			t.Error("client is non-nil but findHyprlandSocket is empty")
+func TestHyprland_SocketsFor_OnlyRequestedUser(t *testing.T) {
+	runDir := t.TempDir()
+	for _, uid := range []string{"1000", "1001"} {
+		dir := filepath.Join(runDir, uid, "hypr", "sig")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
 		}
+		if err := os.WriteFile(filepath.Join(dir, ".socket.sock"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	want := filepath.Join(runDir, "1001", "hypr", "sig", ".socket.sock")
+	got := hyprlandSocketsFor(runDir, "1001")
+	if len(got) != 1 || got[0] != want {
+		t.Errorf("hyprlandSocketsFor(1001) = %q, want [%q]", got, want)
+	}
+	if got := hyprlandSocketsFor(runDir, "*"); len(got) != 2 {
+		t.Errorf("hyprlandSocketsFor(*) = %q, want 2 sockets", got)
+	}
+}
+
+// The daemon's ACLs let it pass through these directories but not list them.
+func TestHyprland_SocketsFor_WithDaemonPermissions(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root ignores permissions")
+	}
+	runDir := t.TempDir()
+	user := filepath.Join(runDir, "1001")
+	instance := filepath.Join(user, "hypr", "sig")
+	if err := os.MkdirAll(instance, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sock := filepath.Join(instance, ".socket.sock")
+	if err := os.WriteFile(sock, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{instance, user} {
+		if err := os.Chmod(dir, 0o100); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	}
+
+	for _, uid := range []string{"1001", "*"} {
+		if got := hyprlandSocketsFor(runDir, uid); len(got) != 1 || got[0] != sock {
+			t.Errorf("hyprlandSocketsFor(%s) = %q, want [%q]", uid, got, sock)
+		}
+	}
+}
+
+func TestHyprland_ParseActiveUID(t *testing.T) {
+	for in, want := range map[string]string{
+		"IS_SEAT0=1\nACTIVE=4\nACTIVE_UID=1001\nUIDS=1000 1001\n": "1001",
+		"IS_SEAT0=1\n": "",
+		"":             "",
+	} {
+		if got := parseActiveUID(in); got != want {
+			t.Errorf("parseActiveUID(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestHyprland_Refresh(t *testing.T) {
+	_, first := startMockHyprlandServer(t)
+	_, second := startMockHyprlandServer(t)
+	stale := filepath.Join(t.TempDir(), "stale.sock")
+	if err := os.WriteFile(stale, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	client := NewHyprlandClient(newPointerSpeed(filepath.Join(t.TempDir(), "speed")))
+	if client.refresh(nil) {
+		t.Error("refresh with no candidates should not report a connection")
+	}
+	if !client.refresh([]string{stale, first}) || client.socketPath != first {
+		t.Fatalf("refresh should skip the stale socket and pick %q, got %q", first, client.socketPath)
+	}
+	if client.refresh([]string{stale, first}) {
+		t.Error("refresh should not report an unchanged connection")
+	}
+
+	// Populate the monitor cache, then switch session.
+	if _, err := client.getMonitors(); err != nil {
+		t.Fatal(err)
+	}
+	if !client.refresh([]string{second}) || client.socketPath != second {
+		t.Fatalf("refresh should switch to %q, got %q", second, client.socketPath)
+	}
+	if client.monitors != nil {
+		t.Error("monitor cache must be dropped when switching instance")
+	}
+
+	// Active session has no Hyprland.
+	if client.refresh(nil) || client.socketPath != "" {
+		t.Errorf("refresh should disconnect, still on %q", client.socketPath)
+	}
+	if _, _, ok := client.DistanceToEdge(evdev.KEY_L); ok {
+		t.Error("disconnected client must report ok=false")
 	}
 }
 
@@ -447,25 +543,39 @@ func TestHyprland_ScreenScaleFactor(t *testing.T) {
 	}
 }
 
-func TestHyprland_ConfigureCompositor(t *testing.T) {
-	server, sockPath := startMockHyprlandServer(t)
-	client := &HyprlandClient{socketPath: sockPath}
-
-	client.ConfigureCompositor()
-
-	server.mu.Lock()
-	cmds := server.lastCmds
-	server.mu.Unlock()
-
-	if len(cmds) < 5 {
-		t.Errorf("ConfigureCompositor() sent %d commands, want >= 5", len(cmds))
+func TestHyprland_ConfigurePointer(t *testing.T) {
+	server, sock := startMockHyprlandServer(t)
+	client := &HyprlandClient{socketPath: sock, speed: newPointerSpeed(filepath.Join(t.TempDir(), "speed"))}
+	if err := client.configurePointer(); err != nil {
+		t.Error(err)
 	}
+	server.mu.Lock()
+	sent := server.lastCmds
+	server.reply = "error: unknown field"
+	server.mu.Unlock()
+	if len(sent) != 1 || !strings.Contains(sent[0], `name = "quill-pointer", accel_profile = "flat", sensitivity = 0.2 }`) {
+		t.Errorf("sent %q", sent)
+	}
+	if err := client.configurePointer(); err == nil || !strings.Contains(err.Error(), "unknown field") {
+		t.Errorf("a refusal gave the error %v", err)
+	}
+}
 
-	// Test nil client
-	var nilClient *HyprlandClient
-	nilClient.ConfigureCompositor() // should not panic
-
-	// Test AutoConfigureCompositor
-	AutoConfigureCompositor(client)
-	AutoConfigureCompositor(nil)
+func TestHyprland_AppliesASpeedChange(t *testing.T) {
+	server, sock := startMockHyprlandServer(t)
+	speed := newPointerSpeed(filepath.Join(t.TempDir(), "speed"))
+	client := NewHyprlandClient(speed)
+	client.logPointerSettings() // not connected: nothing to do
+	client.socketPath = sock
+	speed.requestApply()
+	if err := speed.set(150); err != nil { // must not block while a request waits
+		t.Fatal(err)
+	}
+	<-speed.apply
+	client.logPointerSettings()
+	server.mu.Lock()
+	defer server.mu.Unlock()
+	if len(server.lastCmds) != 1 || !strings.Contains(server.lastCmds[0], "sensitivity = 0.8 }") {
+		t.Errorf("sent %q", server.lastCmds)
+	}
 }

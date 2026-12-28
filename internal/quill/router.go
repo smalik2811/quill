@@ -2,6 +2,7 @@ package quill
 
 import (
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/holoplot/go-evdev"
@@ -15,23 +16,36 @@ const (
 	targetPointer
 )
 
-const pointerInactivityTimeout = 10 * time.Second
-
 type router struct {
-	pointerDevice       *quillPointer
-	keyboardDevice      *quillKeyboard
-	target              routeTarget
-	lastEventTime       time.Time
-	now                 func() time.Time
-	activeKeyTarget     map[evdev.EvCode]routeTarget
+	mu              sync.Mutex // guards everything below; the idle timer runs concurrently with route
+	pointerDevice   *quillPointer
+	keyboardDevice  *quillKeyboard
+	target          routeTarget
+	lastEventTime   time.Time
+	now             func() time.Time
+	activeKeyTarget map[evdev.EvCode]routeTarget
+	idleTimer       *time.Timer
+
+	bindings *bindings
+	// currentBindings, if set, is asked before each event for newly applied bindings.
+	currentBindings func() *bindings
+	// pressed tracks the physical keys held for each pointer action, because
+	// several keys may share one.
+	pressed map[evdev.EvCode]map[evdev.EvCode]bool
+
+	// onTargetChange is called with mu held.
+	onTargetChange func(routeTarget)
 }
 
 func createRouter(pointerDevice *quillPointer, keyboardDevice *quillKeyboard) *router {
+	pointerDevice.pressCtrl = keyboardDevice.pressCtrl
 	return &router{
 		pointerDevice:   pointerDevice,
 		keyboardDevice:  keyboardDevice,
 		target:          targetKeyboard,
 		activeKeyTarget: make(map[evdev.EvCode]routeTarget),
+		pressed:         make(map[evdev.EvCode]map[evdev.EvCode]bool),
+		bindings:        defaultBindings,
 	}
 }
 
@@ -42,10 +56,14 @@ func (r *router) currentTime() time.Time {
 	return time.Now()
 }
 
-// isPointerModeInterceptedKey returns true if the key is managed by Quill's pointer mode:
-// A-Z keys and KEY_LEFTCTRL.
-func isPointerModeInterceptedKey(code evdev.EvCode) bool {
-	// In pointer mode, only letter keys A-Z are intercepted.
+// isPointerModeInterceptedKey returns true if the key does not type in pointer
+// mode: every letter, so that a missed key types nothing, and any other bound key.
+func (r *router) isPointerModeInterceptedKey(code evdev.EvCode) bool {
+	_, bound := r.bindings.pointer[code]
+	return bound || isLetterKey(code)
+}
+
+func isLetterKey(code evdev.EvCode) bool {
 	// KEY_Q(16) through KEY_P(25)
 	// KEY_A(30) through KEY_L(38)
 	// KEY_Z(44) through KEY_M(50)
@@ -98,18 +116,118 @@ func (r *router) hasHeldModifier() bool {
 	return false
 }
 
-func (r *router) route(iEvent *evdev.InputEvent) {
-	now := r.currentTime()
-	if r.target == targetPointer && !r.lastEventTime.IsZero() && now.Sub(r.lastEventTime) >= pointerInactivityTimeout {
+func (r *router) setTarget(target routeTarget) {
+	r.target = target
+	if r.onTargetChange != nil {
+		r.onTargetChange(target)
+	}
+}
+
+// expireIfIdle returns to keyboard mode after the configured time without a key press.
+func (r *router) expireIfIdle(now time.Time) {
+	timeout := r.bindings.timeout
+	if timeout > 0 && r.target == targetPointer && !r.lastEventTime.IsZero() && now.Sub(r.lastEventTime) >= timeout {
 		r.pointerDevice.flush()
 		r.pointerDevice.reset()
-		r.activeKeyTarget = make(map[evdev.EvCode]routeTarget)
-		r.target = targetKeyboard
+		r.forgetKeys()
+		r.setTarget(targetKeyboard)
 	}
+}
+
+// armIdleTimer makes the timeout take effect on time, not at the next event,
+// so that the published mode is always the one the next key will use.
+func (r *router) armIdleTimer() {
+	switch {
+	case r.target != targetPointer || r.bindings.timeout == 0:
+		if r.idleTimer != nil {
+			r.idleTimer.Stop()
+		}
+	case r.idleTimer == nil:
+		r.idleTimer = time.AfterFunc(r.bindings.timeout, func() {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.expireIfIdle(r.currentTime())
+		})
+	default:
+		r.idleTimer.Reset(r.bindings.timeout)
+	}
+}
+
+// stop must be called before the devices are closed.
+func (r *router) stop() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.idleTimer != nil {
+		r.idleTimer.Stop()
+	}
+	r.target = targetKeyboard // makes an already-fired timer a no-op
+}
+
+func (r *router) forgetKeys() {
+	r.activeKeyTarget = make(map[evdev.EvCode]routeTarget)
+	r.pressed = make(map[evdev.EvCode]map[evdev.EvCode]bool)
+}
+
+// adoptBindings switches to newly applied bindings. It leaves pointer mode, so
+// that no key pressed under the old bindings is released under the new ones.
+func (r *router) adoptBindings() {
+	if r.currentBindings == nil {
+		return
+	}
+	b := r.currentBindings()
+	if b == r.bindings {
+		return
+	}
+	r.bindings = b
+	if r.target == targetPointer {
+		r.pointerDevice.flush()
+		r.pointerDevice.reset()
+		r.forgetKeys()
+		r.setTarget(targetKeyboard)
+	}
+}
+
+// sendToPointer translates a physical key to its action and drops unbound keys.
+// When keys share an action, only the first press and last release count.
+func (r *router) sendToPointer(iEvent *evdev.InputEvent) {
+	action, bound := r.bindings.pointer[iEvent.Code]
+	if !bound {
+		return
+	}
+	held := r.pressed[action]
+	switch iEvent.Value {
+	case evPress:
+		if held == nil {
+			held = make(map[evdev.EvCode]bool)
+			r.pressed[action] = held
+		}
+		held[iEvent.Code] = true
+		if len(held) > 1 {
+			return
+		}
+	case evRelease:
+		delete(held, iEvent.Code)
+		if len(held) > 0 {
+			return
+		}
+	}
+	translated := *iEvent
+	translated.Code = action
+	r.pointerDevice.handleInputEvent(&translated)
+}
+
+func (r *router) route(iEvent *evdev.InputEvent) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	defer r.armIdleTimer()
+
+	now := r.currentTime()
+	r.expireIfIdle(now)
 	r.lastEventTime = now
 
-	// CapsLock is the dedicated router switcher key.
-	if iEvent.Type == evdev.EV_KEY && iEvent.Code == evdev.KEY_CAPSLOCK {
+	r.adoptBindings()
+
+	if iEvent.Type == evdev.EV_KEY && r.bindings.toggle[iEvent.Code] {
 		if iEvent.Value != evRelease {
 			return
 		}
@@ -117,12 +235,12 @@ func (r *router) route(iEvent *evdev.InputEvent) {
 		switch r.target {
 		case targetKeyboard:
 			r.keyboardDevice.flush()
-			r.target = targetPointer
-			r.activeKeyTarget = make(map[evdev.EvCode]routeTarget)
+			r.setTarget(targetPointer)
+			r.forgetKeys()
 		case targetPointer:
 			r.pointerDevice.flush()
-			r.target = targetKeyboard
-			r.activeKeyTarget = make(map[evdev.EvCode]routeTarget)
+			r.setTarget(targetKeyboard)
+			r.forgetKeys()
 		}
 		r.pointerDevice.reset()
 		return
@@ -137,7 +255,7 @@ func (r *router) route(iEvent *evdev.InputEvent) {
 					delete(r.activeKeyTarget, iEvent.Code)
 				}
 				if dest == targetPointer {
-					r.pointerDevice.handleInputEvent(iEvent)
+					r.sendToPointer(iEvent)
 				} else {
 					r.keyboardDevice.handleInputEvent(iEvent)
 				}
@@ -145,10 +263,10 @@ func (r *router) route(iEvent *evdev.InputEvent) {
 			}
 
 			// For new press events:
-			// In pointer mode, letter keys A-Z route to pointer UNLESS a modifier
+			// In pointer mode, letters and bound keys route to pointer UNLESS a modifier
 			// (Super, Alt, Shift, Ctrl, Fn, etc.) is held down on the keyboard.
 			dest := targetKeyboard
-			if isPointerModeInterceptedKey(iEvent.Code) && !r.hasHeldModifier() {
+			if r.isPointerModeInterceptedKey(iEvent.Code) && !r.hasHeldModifier() {
 				dest = targetPointer
 			}
 
@@ -157,7 +275,7 @@ func (r *router) route(iEvent *evdev.InputEvent) {
 			}
 
 			if dest == targetPointer {
-				r.pointerDevice.handleInputEvent(iEvent)
+				r.sendToPointer(iEvent)
 			} else {
 				r.keyboardDevice.handleInputEvent(iEvent)
 			}
