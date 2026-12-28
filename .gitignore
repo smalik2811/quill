@@ -2,3 +2,16 @@
 curve.html
 docs/kbptr-project-plan.md
 skills/
+
+# Go test and profiling output
+*.test
+*.out
+*.prof
+
+# Local settings and leftovers
+.claude/
+.env
+*.log
+*.tmp
+*.swp
+.DS_Store

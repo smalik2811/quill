@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" color="#f0f6fc" role="img" aria-label="Quill">
+  <mask id="quill-arrow">
+    <rect width="64" height="64" fill="#000"/>
+    <g transform="translate(29 30.25) rotate(-25) scale(.8)" stroke-linejoin="round">
+      <path d="M0-18L15.5 15Q7.5 10 0 10T-15.5 15Z" fill="#fff" stroke="#fff" stroke-width="8"/>
+      <path d="M0-8L4.5 3H-4.5Z" fill="#000" stroke="#000" stroke-width="2"/>
+    </g>
+  </mask>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="none" stroke="currentColor" stroke-width="5"/>
+  <rect width="64" height="64" fill="currentColor" mask="url(#quill-arrow)"/>
+</svg>

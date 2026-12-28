@@ -8,11 +8,20 @@ body:
         Thank you for reporting an issue! Please provide as much detail as possible to help reproduce and fix the bug.
 
   - type: input
+    id: version
+    attributes:
+      label: Quill Version
+      description: What does `quill version` print?
+      placeholder: e.g. quill 0.2.0
+    validations:
+      required: true
+
+  - type: input
     id: environment
     attributes:
-      label: Linux Distribution & Compositor
-      description: What Linux distro and desktop environment / compositor are you running?
-      placeholder: e.g. Arch Linux, Hyprland 0.45.0 (or Sway, River, i3)
+      label: Omarchy & Hyprland Version
+      description: Which versions of Omarchy and Hyprland are you running?
+      placeholder: e.g. Omarchy 4.0, Hyprland 0.57.2
     validations:
       required: true
 
@@ -39,7 +48,7 @@ body:
       label: Steps to Reproduce
       description: How can someone reproduce this behavior?
       placeholder: |
-        1. Start quill with `sudo ./build/quill`
+        1. Start quill with `sudo quill start`
         2. Press CapsLock to enter Pointer Mode
         3. ...
     validations:
@@ -57,5 +66,5 @@ body:
     id: logs
     attributes:
       label: Terminal Output / Logs
-      description: Please paste any console logs or error messages from running Quill.
+      description: If Quill crashed, paste the output of `quill report`, which leaves out keys, device names and paths. Please do not paste the raw system log, since a crash trace may contain a key you pressed.
       render: shell

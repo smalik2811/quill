@@ -1,0 +1,31 @@
+name: Pull request
+
+on:
+  pull_request:
+    branches: [ release ]
+    types: [ opened, reopened, synchronize, edited, labeled, unlabeled ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  details:
+    name: Title, description and label
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Passed as variables, since anyone can write a pull request's text.
+      - name: Check
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          LABELS_JSON: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          LABELS="$(jq -r '.[]' <<< "$LABELS_JSON")" scripts/check-pr.sh

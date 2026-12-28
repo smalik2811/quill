@@ -2,13 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [ release ]
   pull_request:
-    branches: [ master ]
+    branches: [ release ]
+
+permissions:
+  contents: read
 
 jobs:
   test:
-    name: Build & Test
+    name: Build and test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -33,3 +36,79 @@ jobs:
         run: |
           make build
           go build -o build/plot ./cmd/plot
+
+  e2e:
+    name: End-to-end test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      # The runner has no keyboard, so this folder may be missing.
+      - name: Run Quill with fake keyboards
+        run: |
+          sudo mkdir -p /dev/input
+          make e2e
+
+  vulnerabilities:
+    name: Vulnerability scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      - name: Scan
+        run: make vuln
+
+  # After a merge, publishes the release that the pull request's label asks for.
+  release:
+    name: Release
+    needs: [ test, e2e, vulnerabilities ]
+    if: github.event_name == 'push' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: release
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Choose the version
+        id: plan
+        run: scripts/plan-release.sh >> "$GITHUB_OUTPUT"
+
+      - name: Set up Go
+        if: steps.plan.outputs.version
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      # Creating the release also creates the tag, so a failure leaves neither.
+      - name: Build and publish
+        if: steps.plan.outputs.version
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          make package VERSION="$VERSION"
+          test "$(./build/quill version)" = "quill $VERSION"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Quill $VERSION" --generate-notes \
+            build/quill-linux-amd64.tar.gz build/quill-linux-amd64.tar.gz.sha256
