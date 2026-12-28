@@ -200,8 +200,9 @@ function leave() {
   $("say").textContent = "Turn CapsLock off if your keyboard still has it on.";
   setMode(false);
 }
-$("start").addEventListener("click", () => { screen.focus({ preventScroll: true }); takeOver(); });
-screen.addEventListener("pointerdown", () => takeOver());
+// On click, not on press: the button hides, and hiding it halfway through a
+// click would lose the keyboard focus. Clicks on the button arrive here too.
+screen.addEventListener("click", () => { screen.focus({ preventScroll: true }); takeOver(); });
 screen.addEventListener("blur", () => { if (live) setMode(pointing); });
 
 const MAC = /Mac/.test(navigator.platform);
