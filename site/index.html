@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Quill: control the mouse from your keyboard</title>
-<meta name="description" content="Press CapsLock and H J K L move the pointer. Press it again to type. Free and open source, for Omarchy.">
+<meta name="description" content="Press CapsLock and H J K L move the pointer. Press it again to type. Free and open source, for Omarchy on x86 PCs.">
 <link rel="canonical" href="https://smalik2811.github.io/quill/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Quill: control the mouse from your keyboard">
-<meta property="og:description" content="Press CapsLock and H J K L move the pointer. Press it again to type. For Omarchy.">
+<meta property="og:description" content="Press CapsLock and H J K L move the pointer. Press it again to type. For Omarchy on x86 PCs.">
 <meta property="og:url" content="https://smalik2811.github.io/quill/">
 <meta property="og:image" content="https://smalik2811.github.io/quill/preview.png">
 <meta property="og:image:alt" content="Move the mouse without touching it. The H, J, K and L keys are highlighted.">
@@ -32,7 +32,7 @@
     <div class="stage">
       <div class="intro">
         <h1>Move the mouse without touching it.</h1>
-        <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a>.</p>
+        <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a> on <a href="#install">x86 PCs</a>.</p>
       </div>
       <div class="laptop">
       <div class="screen" id="screen" tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
@@ -168,7 +168,11 @@ middle = ["space"]</code></pre>
 
   <section class="install wrap" id="install">
     <h2>Install Quill</h2>
-    <p>For Omarchy on a 64-bit Intel or AMD computer. Paste this into a terminal:</p>
+    <div class="fits">
+      <p class="yes"><b>Works on x86 PCs</b> Computers with a 64-bit Intel or AMD processor.</p>
+      <p class="no"><b>Not yet on ARM</b> That includes ARM PCs, Snapdragon PCs and Apple Silicon Macs.</p>
+    </div>
+    <p>Not sure which you have? Run <code>uname -m</code>. If it says <code>x86_64</code>, paste this into a terminal:</p>
     <div class="cmd">
 <pre><code id="cmd">curl -fLO https://github.com/smalik2811/quill/releases/latest/download/quill-linux-amd64.tar.gz
 curl -fLO https://github.com/smalik2811/quill/releases/latest/download/quill-linux-amd64.tar.gz.sha256

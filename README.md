@@ -13,7 +13,10 @@
 
 Press <kbd>CapsLock</kbd> and your keyboard becomes a mouse: <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> move the pointer, and nearby keys click, scroll and zoom. Press it again to type.
 
-Quill is made for and tested on [Omarchy](https://omarchy.org) (Arch Linux with Hyprland), on 64-bit Intel and AMD computers.
+Quill is made for and tested on [Omarchy](https://omarchy.org) (Arch Linux with Hyprland).
+
+> [!IMPORTANT]
+> **Quill only runs on x86 PCs for now**, which have a 64-bit Intel or AMD processor (`amd64`). It does not run on Omarchy's ARM, Snapdragon or Apple Silicon versions yet.
 
 ## Contents
 
@@ -31,7 +34,7 @@ Quill is made for and tested on [Omarchy](https://omarchy.org) (Arch Linux with 
 ## Features
 
 - **Vim-style movement** in 8 directions, with clicks, scrolling, zooming and back/forward on nearby keys.
-- **Smooth acceleration**: slow at first for small targets, then fast enough to cross the screen. Hold <kbd>A</kbd> for a slow, steady speed.
+- **Smooth acceleration**: slow at first for small targets, then fast enough to cross the screen. Hold <kbd>A</kbd> for accurate movement at a slow, steady speed.
 - **Fits your screen**: the speed adapts to the monitor's size and scaling, and drops near the edges so you don't overshoot.
 - **Shortcuts keep working**: <kbd>Super</kbd>, <kbd>Ctrl</kbd>, <kbd>Alt</kbd> and <kbd>Shift</kbd> combinations work in pointer mode too.
 - **Returns to typing by itself** after 10 seconds without a key press.
@@ -40,6 +43,8 @@ Quill is made for and tested on [Omarchy](https://omarchy.org) (Arch Linux with 
 - **Light**: about 0.1 ms of delay per key, measured on a laptop, and strict CPU and memory limits.
 
 ## Installing
+
+For x86 PCs only. To check yours, run `uname -m`: it should print `x86_64`.
 
 ### From a release
 
@@ -94,7 +99,7 @@ In pointer mode:
 | Key | Action |
 |:---|:---|
 | <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> | Move left, down, up, right. Hold two to move diagonally. |
-| <kbd>A</kbd> (hold) | Move slowly and steadily, for precise work |
+| <kbd>A</kbd> (hold) | Accurate: move at a slow, steady speed. Called `precise` in the config file. |
 | <kbd>N</kbd> or <kbd>E</kbd> | Left click |
 | <kbd>M</kbd> or <kbd>R</kbd> | Right click |
 | <kbd>S</kbd> + <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> | Scroll left, down, up, right |
@@ -267,7 +272,7 @@ It starts at $v_0 = 60$ units per second and approaches $v_{\max} = 2000$, with 
 | 530 ms | 1000 |
 | 1000 ms | 1820 |
 
-Horizontal and vertical movement accelerate separately, so a direction added while you are already moving starts slowly. Precise movement (<kbd>A</kbd>) stays at 35 units per second. Movement is updated 100 times per second, whatever your keyboard's repeat rate is.
+Horizontal and vertical movement accelerate separately, so a direction added while you are already moving starts slowly. Accurate movement (<kbd>A</kbd>) stays at 35 units per second. Movement is updated 100 times per second, whatever your keyboard's repeat rate is.
 
 `make plot` draws the curve in the terminal and writes an interactive version to `curve.html`.
 

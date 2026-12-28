@@ -124,12 +124,15 @@ pre { margin: 0; overflow-x: auto; background: #161d38; color: #e2e6f7; padding:
 .modes { display: grid; gap: 1rem; font-size: 1.2rem; font-weight: 600; margin-top: 1.5rem; }
 .modes span { display: flex; align-items: center; gap: 1rem; } .modes .mode { font-size: 2.2rem; }
 .trust ul { padding: 0; margin: 1.25rem 0 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 3rem; }
+.fits { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+.fits p { margin: 0; padding: 1rem 1.25rem; border-radius: 10px; max-width: none; } .fits b { display: block; font-size: 1.15rem; }
+.yes { background: var(--nav-bg); } .no { background: var(--hold-bg); }
 .cmd { position: relative; } .cmd pre { padding-right: 6rem; }
 .cmd button { position: absolute; top: .7rem; right: .7rem; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 7px; background: #dbe1ff; color: #17204a; font: 700 .95rem Archivo, system-ui, sans-serif; cursor: pointer; }
 footer { color: var(--soft); padding-block: 5rem 2.5rem; font-size: .95rem; }
 
 @media (max-width: 56rem) {
-  .curve, .pair, .reasons, .trust ul { grid-template-columns: 1fr; }
+  .curve, .fits, .pair, .reasons, .trust ul { grid-template-columns: 1fr; }
   .guide { grid-template-columns: 1fr 1fr; }
   .reasons { gap: 1.5rem; } .tasks { gap: 0; }
   .stage { grid-template: "intro" "laptop" "side" / minmax(0, 1fr); gap: 1.25rem; }
