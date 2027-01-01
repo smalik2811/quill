@@ -46,7 +46,7 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .intro { grid-area: intro; }
 .laptop { grid-area: laptop; scroll-margin: 1rem; display: grid; gap: .5rem; align-content: start; }
 .side { grid-area: side; display: flex; flex-direction: column; gap: .5rem; }
-.screen { position: relative; aspect-ratio: 2/1; background: var(--screen); border-radius: 14px; overflow: hidden; container-type: inline-size; color: #e9ecf8; user-select: none; }
+.screen { position: relative; aspect-ratio: 2/1; background: var(--screen); border-radius: 14px; overflow: hidden; container-type: inline-size; color: #e9ecf8; user-select: none; cursor: none; } /* the demo has its own pointer; buttons still show the real one */
 .screen:focus { outline: 4px solid var(--move); outline-offset: 4px; }
 [hidden] { display: none !important; }
 /* Sizes follow the screen's width, up to a limit for full screen. */
