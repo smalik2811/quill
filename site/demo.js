@@ -61,7 +61,7 @@ const down = code => held.has(code);
 let shown = "";
 function show() {
   // Redraw only what changed: this runs on every frame.
-  const now = [pointing, live, ws, done.map(d => [...d]).join("/"), $("say").textContent, text].join("\n");
+  const now = [pointing, live, ws, done.map(d => [...d]).join("/"), message, text].join("\n");
   if (now === shown) return;
   shown = now;
   screen.classList.toggle("pointing", pointing);
@@ -69,6 +69,12 @@ function show() {
   $("mode-name").textContent = pointing ? "Pointer mode" : "Keyboard mode";
   note.textContent = text;
   const steps = tasksOf(ws), next = steps.findIndex((_, i) => !done[ws].has(i));
+  // Once every step is done, what comes next stays up, whatever else happens.
+  const finished = live && next < 0;
+  if (finished || message) $("say").textContent = finished ? PRAISE[ws] : message;
+  $("say").classList.toggle("next", finished);
+  $("hint").classList.toggle("next", finished);
+  goButtons.forEach((b, i) => b.classList.toggle("next", finished && i === ws));
   steps.forEach((li, i) => {
     li.classList.toggle("done", live && done[ws].has(i));
     li.classList.toggle("now", live && i === next);
@@ -76,16 +82,16 @@ function show() {
   // In full screen the list is out of sight, so the next step is shown there.
   $("hint").replaceChildren(...(live && next >= 0 ? steps[next] : $("say")).cloneNode(true).childNodes);
 }
-const tell = message => { $("say").textContent = message; };
+let message = "";
+const tell = m => { message = m; };
 const PRAISE = {
-  1: "That is the whole idea. Now press CapsLock and click 2 at the top to zoom.",
-  2: "You can read the small print now. Click 3 at the top for more.",
+  1: "That is the whole idea. Next: press CapsLock, move onto 2 at the top and click it.",
+  2: "That is zoom. Next: move onto 3 at the top and click it.",
   3: "That is everything Quill does. Keep playing, or press Esc and install it below.",
 };
 function finish(where, step) {
   if (!live || where !== ws || done[ws].has(step)) return;
   done[ws].add(step);
-  if (done[ws].size === tasksOf(ws).length) tell(PRAISE[ws]);
 }
 function setWorkspace(n) {
   drop();
@@ -206,18 +212,19 @@ function showPicture() {
 }
 function canRead() {
   const p = $("print").getBoundingClientRect(), v = viewer.getBoundingClientRect();
-  return view.s >= 4 && p.left >= v.left && p.right <= v.right && p.top >= v.top && p.bottom <= v.bottom;
+  return view.s >= 8 && p.left >= v.left && p.right <= v.right && p.top >= v.top && p.bottom <= v.bottom;
 }
 // Zooms around the pointer, as maps and picture viewers do.
 function zoomPicture(factor) {
   const s = screen.getBoundingClientRect(), v = viewer.getBoundingClientRect();
   const at = (pos, start, size, from, length) => Math.max(0, Math.min(1, (start + pos * size - from) / length));
   const px = at(pos.x, s.left, s.width, v.left, v.width), py = at(pos.y, s.top, s.height, v.top, v.height);
-  const next = Math.max(1, Math.min(5, view.s * factor)), k = next / view.s;
+  const next = Math.max(1, Math.min(12, view.s * factor)), k = next / view.s;
   view = { s: next, x: px - (px - view.x) * k, y: py - (py - view.y) * k };
   showPicture();
-  if (next >= 4) finish(2, 2);
-  if (next === 1 && done[2].has(2)) finish(2, 4);
+  if (next >= 8) finish(2, 2);
+  if (canRead()) finish(2, 3); // already in view, so there is nothing to drag
+  if (next < 1.3 && done[2].has(2)) finish(2, 4);
 }
 function dragBy(dx, dy) {
   if (drag === "file") {
@@ -430,16 +437,16 @@ async function play() {
       await tap("CapsLock"); await wait(300);
       await goTo(goButtons[1]); await tap("KeyN"); await wait(500);
       await goTo(label); await wait(200);
-      await chord("KeyZ", "KeyJ", 1500); await wait(300);
-      press("KeyN"); await wait(150); press("KeyK");
+      await chord("KeyZ", "KeyJ", 1800); await wait(300);
+      press("KeyE"); await wait(150); press("KeyK");
       for (let i = 0; i < 120 && !canRead(); i++) await wait(16);
-      release("KeyK"); release("KeyN"); await wait(1800);
-      await chord("KeyZ", "KeyK", 1700); await wait(400);
+      release("KeyK"); release("KeyE"); await wait(1800);
+      await chord("KeyZ", "KeyK", 2100); await wait(400);
 
       await goTo(goButtons[2]); await tap("KeyN"); await wait(500);
-      await goTo(file); press("KeyN"); await wait(200); await goTo(folder); await wait(150); release("KeyN"); await wait(600);
+      await goTo(file); press("KeyE"); await wait(200); await goTo(folder); await wait(150); release("KeyE"); await wait(600);
       await tap("KeyQ"); await wait(800); await tap("KeyW"); await wait(600);
-      await goTo(dot, true); await tap("KeyN"); release("KeyA"); await wait(1800);
+      await goTo(dot, true); await tap("KeyE"); release("KeyA"); await wait(1800);
     }
   } catch { /* taken over */ }
 }

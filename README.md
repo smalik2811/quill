@@ -110,7 +110,7 @@ In pointer mode:
 | <kbd>Q</kbd> | Back, in browsers and file managers |
 | <kbd>W</kbd> | Forward |
 
-To drag or select, hold a click key while moving. Middle click has no key by default.
+To drag or select, hold a click key while moving. <kbd>E</kbd> and <kbd>R</kbd> are there for this: your left hand holds the button while your right hand moves. Middle click has no key by default.
 
 The other letters do nothing in pointer mode, so you can't type by accident. All other keys work as usual, and so do letters pressed together with <kbd>Super</kbd>, <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Shift</kbd>.
 

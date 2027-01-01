@@ -102,6 +102,9 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .tasks li.now { color: var(--ink); }
 .tasks li.now::before { background: var(--move); border-color: var(--move); color: var(--bg); }
 .tasks li.done::before { content: "\2713"; background: var(--nav-bg); border-color: var(--nav-bg); color: var(--nav); }
+.next:is(.say, .hint) { background: var(--nav-bg); color: var(--nav); font-weight: 650; padding: .6rem .9rem; border-radius: 10px; }
+.bar .next { background: #93e0c0; color: #17204a; font-weight: 700; animation: next 1.2s ease-in-out infinite alternate; } .bar .next:hover { background: #b9efd9; color: #17204a; }
+@keyframes next { to { box-shadow: 0 0 0 5px rgb(147 224 192 / .35); } }
 .say { margin: 0; min-height: 3.2em; }
 
 .board { display: grid; gap: .4rem; padding: .6rem .6rem .75rem; background: color-mix(in srgb, var(--edge) 55%, var(--bg)); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -124,6 +127,7 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .guide b { font-weight: 550; font-size: .95rem; line-height: 1; }
 .guide p { margin: 0; color: var(--soft); font-size: .95rem; line-height: 1.4; max-width: 17rem; }
 .guide svg { width: 2rem; height: 2rem; fill: none; stroke: var(--c); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.guide p kbd { font-size: .8rem; min-width: 0; padding: .15rem .4rem; border-radius: 5px; box-shadow: 0 2px 0 var(--edge); }
 .guide .fill { fill: var(--c); } .guide .on { stroke: var(--bg); }
 .k-click ul { gap: 2.4rem; }
 .k-move { --c: var(--move); } .k-click { --c: var(--click); } .k-hold { --c: var(--hold); } .k-nav { --c: var(--nav); }
@@ -166,4 +170,4 @@ footer { color: var(--soft); padding-block: 5rem 2.5rem; font-size: .95rem; }
   #full span { display: none; } #full { padding: 0 .9em; } .icons { padding: .6em 1em; }
   .page { bottom: 46%; } .dialog { top: 56.5%; } .choices { padding: .8em; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .key { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .key { transition: none; } .bar .next { animation: none; } }
