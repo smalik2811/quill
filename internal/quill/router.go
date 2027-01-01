@@ -33,6 +33,9 @@ type router struct {
 	// several keys may share one.
 	pressed map[evdev.EvCode]map[evdev.EvCode]bool
 
+	modeCue *modeCue // may be nil
+	stopped bool
+
 	// onTargetChange is called with mu held.
 	onTargetChange func(routeTarget)
 }
@@ -121,6 +124,7 @@ func (r *router) setTarget(target routeTarget) {
 	if r.onTargetChange != nil {
 		r.onTargetChange(target)
 	}
+	r.updateCue(true)
 }
 
 // expireIfIdle returns to keyboard mode after the configured time without a key press.
@@ -153,6 +157,14 @@ func (r *router) armIdleTimer() {
 	}
 }
 
+// start makes the settings take effect before the first key press.
+func (r *router) start() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.adoptBindings()
+	r.updateCue(false)
+}
+
 // stop must be called before the devices are closed.
 func (r *router) stop() {
 	r.mu.Lock()
@@ -160,6 +172,7 @@ func (r *router) stop() {
 	if r.idleTimer != nil {
 		r.idleTimer.Stop()
 	}
+	r.stopped = true
 	r.target = targetKeyboard // makes an already-fired timer a no-op
 }
 
@@ -184,7 +197,9 @@ func (r *router) adoptBindings() {
 		r.pointerDevice.reset()
 		r.forgetKeys()
 		r.setTarget(targetKeyboard)
+		return
 	}
+	r.updateCue(false)
 }
 
 // sendToPointer translates a physical key to its action and drops unbound keys.

@@ -150,7 +150,8 @@ func runSession(ctx context.Context, systemKeyboard *evdev.InputDevice, mode *st
 		}
 	}()
 
-	qPointer, err := createQuillPointer(speed)
+	cue := newModeCue()
+	qPointer, err := createQuillPointer(speed, cue)
 	if err != nil {
 		return fmt.Errorf("failed to create quill pointer, got: %w", err)
 	}
@@ -161,6 +162,8 @@ func runSession(ctx context.Context, systemKeyboard *evdev.InputDevice, mode *st
 	}()
 
 	r := createRouter(qPointer, qKeyboard)
+	cue.hide = r.hidePointerNow
+	r.modeCue = cue
 	r.currentBindings = bindings.current.Load
 
 	waitForKeyRelease(ctx, systemKeyboard)
@@ -195,6 +198,7 @@ func runSession(ctx context.Context, systemKeyboard *evdev.InputDevice, mode *st
 	}
 	mode.publish(targetKeyboard.modeName())
 	defer r.stop()
+	r.start()
 
 	return pumpEvents(ctx, systemKeyboard, r.route)
 }

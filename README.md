@@ -43,7 +43,7 @@ Quill is made for and tested on [Omarchy](https://omarchy.org) (Arch Linux with 
 - **Shortcuts keep working**: <kbd>Super</kbd>, <kbd>Ctrl</kbd>, <kbd>Alt</kbd> and <kbd>Shift</kbd> combinations work in pointer mode too.
 - **Returns to typing by itself** after 10 seconds without a key press.
 - **Easy to adjust**: change the keys, the timeout, the speed and the keyboard without restarting.
-- **Shows its mode** in the Omarchy bar.
+- **Shows its mode** where you are looking: the mouse pointer is visible in pointer mode and hidden while you type. The Omarchy bar shows it too.
 - **Light**: about 0.1 ms of delay per key, measured on a laptop, and strict CPU and memory limits.
 
 ## Installing
@@ -151,6 +151,7 @@ This creates `~/.config/quill/config.toml` with the defaults, opens it in your e
 
 ```toml
 timeout = 30           # seconds until keyboard mode returns; 0 = never
+hide_pointer = false   # keep the mouse pointer visible in keyboard mode
 
 [move]
 left = ["h", "left"]   # several keys can do the same thing
@@ -169,6 +170,12 @@ middle = ["space"]     # [] turns an action off
 | `quill config keys` | List the key names |
 
 The service keeps its own copy, so if you edit the file yourself, run `quill config apply` afterwards.
+
+### Mouse pointer
+
+The mouse pointer shows the mode, also in full screen: if you can see it, you are in pointer mode. In keyboard mode, a touchpad or mouse brings it back until your next key press. When you enter pointer mode, it can take up to half a second to appear, unless you move it first.
+
+Quill does this by changing Hyprland's `cursor:hide_on_key_press` while it runs, and puts your own value back when it stops. This needs Hyprland configured in Lua, as Omarchy does. To turn it off, set `hide_pointer = false`.
 
 ### Bar widget
 

@@ -21,13 +21,14 @@ type quillPointer struct {
 	tickerWg   sync.WaitGroup
 
 	stopWatch context.CancelFunc
+	watchDone chan struct{}
 
 	// pressCtrl presses or releases Ctrl on the virtual keyboard, for zooming.
 	pressCtrl func(down bool)
 	ctrlHeld  bool
 }
 
-func createQuillPointer(speed *pointerSpeed) (*quillPointer, error) {
+func createQuillPointer(speed *pointerSpeed, cue *modeCue) (*quillPointer, error) {
 	pointerName := "Quill Pointer"
 
 	inputID := evdev.InputID{
@@ -55,6 +56,7 @@ func createQuillPointer(speed *pointerSpeed) (*quillPointer, error) {
 	}
 
 	hyprland := NewHyprlandClient(speed)
+	hyprland.cue = cue
 	watchCtx, stopWatch := context.WithCancel(context.Background())
 
 	qp := &quillPointer{
@@ -64,9 +66,13 @@ func createQuillPointer(speed *pointerSpeed) (*quillPointer, error) {
 			edgeProvider: hyprland,
 		},
 		stopWatch: stopWatch,
+		watchDone: make(chan struct{}),
 	}
 
-	go hyprland.watch(watchCtx)
+	go func() {
+		defer close(qp.watchDone)
+		hyprland.watch(watchCtx)
+	}()
 
 	return qp, nil
 }
@@ -74,6 +80,7 @@ func createQuillPointer(speed *pointerSpeed) (*quillPointer, error) {
 func (q *quillPointer) close() error {
 	if q.stopWatch != nil {
 		q.stopWatch()
+		<-q.watchDone
 	}
 	q.mu.Lock()
 	q.stopTicker()

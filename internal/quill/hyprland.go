@@ -49,6 +49,7 @@ type HyprlandClient struct {
 	lastMon  time.Time
 
 	speed *pointerSpeed
+	cue   *modeCue // may be nil
 }
 
 const (
@@ -176,10 +177,19 @@ func (h *HyprlandClient) watch(ctx context.Context) {
 	ticker := time.NewTicker(hyprlandRefreshInterval)
 	defer ticker.Stop()
 	link := &stateFile{path: HyprlandFilePath}
+	var cueWake chan struct{} // never ready if there is no cue
+	if h.cue != nil {
+		cueWake = h.cue.wake
+		defer func() {
+			h.cue.set(cueOff, false)
+			h.applyCue()
+		}()
+	}
 	last := ""
 	for {
 		if h.refresh(hyprlandSocketCandidates()) {
 			h.logPointerSettings()
+			h.applyCue()
 		}
 		if state := h.linkState(); state != last {
 			log.Printf("Hyprland: %s", state)
@@ -194,6 +204,8 @@ func (h *HyprlandClient) watch(ctx context.Context) {
 			// dropped the settings. Checking for that on a timer instead would
 			// send commands while the pointer moves.
 			h.logPointerSettings()
+		case <-cueWake:
+			h.applyCue()
 		case <-ticker.C:
 		}
 	}
