@@ -95,7 +95,7 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .menu span { display: block; padding: .5em .8em; border-radius: 5px; } .menu span + span { margin-top: .5em; } .menu span + span::before { content: ""; position: absolute; left: .8em; right: .8em; margin-top: -.8em; border-top: 1px solid #c5cbe2; }
 .menu .over { background: #2f49c9; color: #fff; }
 .pointer { position: absolute; z-index: 2; left: 0; top: 0; width: clamp(18px, 3.4cqw, 40px); overflow: visible; will-change: transform; }
-.pointer path { fill: #fff; stroke: #0b1024; stroke-width: 1.6; stroke-linejoin: round; transform-origin: 4px 2px; }
+.pointer path { fill: #fff; stroke: #000; stroke-width: 17; transform-origin: 55px 17px; }
 .pointer.down path { fill: #ffb1a1; transform: scale(.86); }
 .start { position: absolute; left: 1.6%; bottom: 2cqw; width: 47.6%; min-height: 2.75rem; border: 0; border-radius: 8px; background: #fff; color: #17204a; font: 700 1rem Archivo, system-ui, sans-serif; cursor: pointer; }
 .start:hover { background: #dbe1ff; }

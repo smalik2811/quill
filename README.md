@@ -337,3 +337,5 @@ Suggestions, ideas and bug reports are welcome: please [open an issue](https://g
 ## License
 
 Quill is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+
+The mouse pointer on the website is [Bibata Modern Ice](https://github.com/ful1e5/Bibata_Cursor) by Abdulkaiz Khatri, under the GPL v3 or later.

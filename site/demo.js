@@ -324,9 +324,9 @@ function frame(now) {
     hovered?.classList.add("over");
     wasHovered = hovered;
   }
-  // The tip of the arrow is at 4,2 in its 24-unit drawing.
-  const size = pointer.clientWidth / 24;
-  pointer.style.transform = `translate(${pos.x * screen.clientWidth - 4 * size}px, ${pos.y * screen.clientHeight - 2 * size}px)`;
+  // The tip of the arrow is at 55,17 in its 256-unit drawing.
+  const size = pointer.clientWidth / 256;
+  pointer.style.transform = `translate(${pos.x * screen.clientWidth - 55 * size}px, ${pos.y * screen.clientHeight - 17 * size}px)`;
   const moving = ["KeyH", "KeyJ", "KeyK", "KeyL"].map(k => held.get(k) || 0);
   dotAt(down("KeyS") || down("KeyZ") ? 0 : Math.min(1, Math.max(...moving)));
   show();
