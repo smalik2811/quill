@@ -16,7 +16,20 @@ func createQuillKeyboard(sourceKeyboard *evdev.InputDevice) (*quillKeyboard, err
 	keyboardName := "Quill Keyboard"
 	sKbName, _ := sourceKeyboard.Name()
 
-	qKeyboard, err := evdev.CloneDevice(keyboardName, sourceKeyboard)
+	id, err := sourceKeyboard.InputID()
+	if err != nil {
+		return nil, fmt.Errorf("failed to identify the user keyboard %s: %w", sKbName, err)
+	}
+	// Everything the real keyboard can do, and the key for the pointer cue.
+	capabilities := map[evdev.EvType][]evdev.EvCode{}
+	for _, t := range sourceKeyboard.CapableTypes() {
+		capabilities[t] = sourceKeyboard.CapableEvents(t)
+	}
+	if !slices.Contains(capabilities[evdev.EV_KEY], cueKey) {
+		capabilities[evdev.EV_KEY] = append(capabilities[evdev.EV_KEY], cueKey)
+	}
+
+	qKeyboard, err := evdev.CreateDevice(keyboardName, id, capabilities)
 	if err != nil {
 		return nil, fmt.Errorf("failed to clone the user keyboard %s: %w", sKbName, err)
 	}

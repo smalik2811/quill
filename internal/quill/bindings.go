@@ -30,12 +30,15 @@ type bindings struct {
 	pointer map[evdev.EvCode]evdev.EvCode
 	// timeout is how long pointer mode lasts without a key press; 0 is forever.
 	timeout time.Duration
+	// hidePointer hides the mouse pointer in keyboard mode; see cue.go.
+	hidePointer bool
 }
 
 const (
-	toggleAction   = "toggle"
-	timeoutSetting = "timeout"
-	maxTimeout     = time.Hour
+	toggleAction       = "toggle"
+	timeoutSetting     = "timeout"
+	hidePointerSetting = "hide_pointer"
+	maxTimeout         = time.Hour
 )
 
 // actions lists every configurable action in file order, with the key that
@@ -88,6 +91,10 @@ func parseBindings(text string) (*bindings, error) {
 	if custom.timeout != nil {
 		b.timeout = *custom.timeout
 	}
+	b.hidePointer = *defaults.hidePointer
+	if custom.hidePointer != nil {
+		b.hidePointer = *custom.hidePointer
+	}
 	usedBy := map[evdev.EvCode]string{}
 	var errs []error
 	for _, action := range actions {
@@ -129,8 +136,9 @@ func parseBindings(text string) (*bindings, error) {
 
 // config is what a file sets, before the defaults are filled in.
 type config struct {
-	keys    map[string][]string // by action
-	timeout *time.Duration
+	keys        map[string][]string // by action
+	timeout     *time.Duration
+	hidePointer *bool
 }
 
 func decodeConfig(text string) (*config, error) {
@@ -166,6 +174,15 @@ func decodeConfig(text string) (*config, error) {
 			result.timeout = &timeout
 			continue
 		}
+		if name == hidePointerSetting {
+			hide, ok := value.(bool)
+			if !ok {
+				errs = append(errs, fmt.Errorf("%s: must be true or false", name))
+				continue
+			}
+			result.hidePointer = &hide
+			continue
+		}
 		if !slices.ContainsFunc(actions, func(a struct {
 			name string
 			code evdev.EvCode
@@ -173,7 +190,7 @@ func decodeConfig(text string) (*config, error) {
 			return a.name == name
 		}) {
 			_, last, _ := strings.Cut(name, ".")
-			if last == timeoutSetting || last == toggleAction {
+			if last == timeoutSetting || last == toggleAction || last == hidePointerSetting {
 				errs = append(errs, fmt.Errorf("%s: put %s above the first [section]", name, last))
 				continue
 			}

@@ -15,6 +15,10 @@ toggle = ["capslock"]
 # Use 0 to stay in pointer mode until you press the toggle key.
 timeout = 10
 
+# Hides the mouse pointer in keyboard mode, so that seeing it means pointer mode.
+# A touchpad or mouse still brings it back until the next key press.
+hide_pointer = true
+
 # Everything below applies in pointer mode only.
 
 [move]
