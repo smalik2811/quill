@@ -22,6 +22,7 @@ Quill is made for and tested on [Omarchy](https://omarchy.org) (Arch Linux with 
 - [Keys](#keys)
 - [Settings](#settings)
 - [Managing Quill](#managing-quill)
+- [Limitations](#limitations)
 - [How it works](#how-it-works)
 - [Development](#development)
 - [Feedback](#feedback)
@@ -211,6 +212,17 @@ sudo quill uninstall --purge   # removes those too
 If it crashes 5 times within 2 minutes, the service stops trying, and your keyboard types normally. `quill status` tells you when this has happened, and `sudo quill start` tries again.
 
 `quill report` prints where Quill crashed and your system versions, for you to read and paste into an issue. It leaves out keys, device names, user names and file paths, and sends nothing. Please share this rather than the raw system log, where a crash trace may contain a key you pressed.
+
+## Limitations
+
+**Some keys may not work together.** Many laptop keyboards can't report certain groups of three or more keys and drop the last one. Quill never receives that key, so it can't make up for it. On one laptop, for example, holding <kbd>A</kbd> with <kbd>H</kbd> and <kbd>J</kbd> does not move down and left, while the other diagonals work.
+
+If this happens to you, add a second key for the action with `quill config edit`, and try a few until one works:
+
+```toml
+[hold]
+precise = ["a", "d"]
+```
 
 ## How it works
 

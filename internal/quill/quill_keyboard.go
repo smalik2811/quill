@@ -1,7 +1,9 @@
 package quill
 
 import (
+	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/holoplot/go-evdev"
 )
@@ -16,7 +18,7 @@ func createQuillKeyboard(sourceKeyboard *evdev.InputDevice) (*quillKeyboard, err
 
 	qKeyboard, err := evdev.CloneDevice(keyboardName, sourceKeyboard)
 	if err != nil {
-		return nil, fmt.Errorf("failed to clone the user keyboard %s", sKbName)
+		return nil, fmt.Errorf("failed to clone the user keyboard %s: %w", sKbName, err)
 	}
 
 	return &quillKeyboard{
@@ -24,7 +26,7 @@ func createQuillKeyboard(sourceKeyboard *evdev.InputDevice) (*quillKeyboard, err
 			eventWriter: qKeyboard,
 			heldKeys:    []evdev.EvCode{},
 			closeFn: func() error {
-				return evdev.DestroyDevice(qKeyboard)
+				return errors.Join(evdev.DestroyDevice(qKeyboard), qKeyboard.Close())
 			},
 		},
 	}, nil
@@ -33,4 +35,18 @@ func createQuillKeyboard(sourceKeyboard *evdev.InputDevice) (*quillKeyboard, err
 func (k *quillKeyboard) handleInputEvent(iEvent *evdev.InputEvent) {
 	k.updateHeldKeys(iEvent)
 	k.WriteOne(iEvent)
+}
+
+// pressCtrl holds Ctrl for zooming. It bypasses heldKeys, which stands for keys
+// the user holds: with a modifier among them, keys no longer move the pointer.
+func (k *quillKeyboard) pressCtrl(down bool) {
+	if slices.Contains(k.heldKeys, evdev.KEY_LEFTCTRL) {
+		return // the user holds it themselves
+	}
+	value := evRelease
+	if down {
+		value = evPress
+	}
+	k.WriteOne(&evdev.InputEvent{Type: evdev.EV_KEY, Code: evdev.KEY_LEFTCTRL, Value: value})
+	k.WriteOne(syncEvent)
 }

@@ -1,14 +1,62 @@
 [Unit]
-Description=Quill Keyboard Pointer Daemon
+Description=Quill keyboard pointer daemon
 Documentation=https://github.com/smalik2811/quill
-After=graphical-session.target
-PartOf=graphical-session.target
+After=systemd-modules-load.service systemd-udevd.service
+# Crashing over and over is a bug, so give up instead of retrying forever. The
+# keyboard types normally while Quill is stopped.
+StartLimitIntervalSec=2min
+StartLimitBurst=5
 
 [Service]
 Type=simple
-ExecStart=%h/.local/bin/quill
+User=quill
+Group=quill
+ExecStart=/usr/local/bin/quill daemon
 Restart=on-failure
 RestartSec=2s
+StateDirectory=quill
+WorkingDirectory=/var/lib/quill
+
+# /run/quill/mode tells status bars the current mode. The directory is kept
+# across restarts so that they can keep watching it; ExecStopPost corrects the
+# file if Quill was killed.
+RuntimeDirectory=quill
+RuntimeDirectoryPreserve=yes
+ExecStopPost=/bin/sh -c 'echo "off          " > /run/quill/mode'
+
+# Hard limits. Constant pointer movement takes about 2% of a core and 10 MB, so
+# only a fault gets near these. The short period matters: if Quill is ever held
+# back, keys wait a few milliseconds rather than most of the default 100ms.
+CPUQuota=25%
+CPUQuotaPeriodSec=10ms
+MemoryMax=64M
+MemorySwapMax=0
+
+# A memory dump of a crash could contain keystrokes.
+LimitCORE=0
+
+# Quill sees every keystroke, so give it nothing beyond input devices and
+# local sockets. ProtectHome= is not used because it also hides /run/user,
+# where Hyprland's socket lives.
+DevicePolicy=closed
+DeviceAllow=char-input rw
+DeviceAllow=/dev/uinput rw
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+InaccessiblePaths=-/home -/root
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
 
 [Install]
-WantedBy=graphical-session.target
+WantedBy=multi-user.target

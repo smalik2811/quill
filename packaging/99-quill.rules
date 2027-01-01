@@ -1,6 +1,3 @@
-# Udev rules for Quill to run without root privileges
-# Copy to /etc/udev/rules.d/99-quill.rules and reload rules:
-#   sudo udevadm control --reload-rules && sudo udevadm trigger
-
-KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660"
-KERNEL=="event*", SUBSYSTEM=="input", GROUP="input", MODE="0660"
+# Lets the quill service user create virtual input devices.
+# Install to /etc/udev/rules.d/ (or /usr/lib/udev/rules.d/ from a package).
+KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="quill", MODE="0660", OPTIONS+="static_node=uinput"

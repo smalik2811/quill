@@ -1,0 +1,16 @@
+# User unit. /run/user/<uid> is recreated at every login and Hyprland makes a
+# new socket directory each time it starts, so access is granted per session.
+[Unit]
+Description=Allow the Quill daemon to reach Hyprland
+Documentation=https://github.com/smalik2811/quill
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/quill grant-session
+ExecStop=/usr/local/bin/quill grant-session --revoke
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,3 @@
+# Install to /etc/sysusers.d/quill.conf (or /usr/lib/sysusers.d/ from a package).
+u quill - "Quill pointer daemon"
+m quill input

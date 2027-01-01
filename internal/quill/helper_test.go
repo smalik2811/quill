@@ -113,11 +113,19 @@ func newTestRouter() *testRouter {
 	}
 }
 
+// currentTarget takes the lock, because the idle timer may change the target.
+func (tr *testRouter) currentTarget() routeTarget {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	return tr.target
+}
+
 func (tr *testRouter) route(e *evdev.InputEvent) ([]*evdev.InputEvent, []*evdev.InputEvent, bool) {
-	oldTarget := tr.target
+	oldTarget := tr.currentTarget()
 	tr.router.route(e)
-	changed := tr.target != oldTarget
-	tr.inMovementMode = tr.target == targetPointer
+	target := tr.currentTarget()
+	changed := target != oldTarget
+	tr.inMovementMode = target == targetPointer
 	kb := readDeviceEvents(tr.kbReader)
 	ptr := readDeviceEvents(tr.ptrReader)
 	return kb, ptr, changed

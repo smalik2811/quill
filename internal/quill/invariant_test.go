@@ -193,3 +193,11 @@ func TestConfig_NormalSpeedExceedsPreciseSpeed(t *testing.T) {
 		t.Errorf("precise mode has no effect: normal start speed %v, precise speed %v", normalCurve(0), preciseCurve(0))
 	}
 }
+
+func TestPointerIsNotAKeyboard(t *testing.T) {
+	for _, code := range pointerCapabilities[evdev.EV_KEY] {
+		if code < evdev.BTN_LEFT {
+			t.Errorf("the pointer has the keyboard key %s", evdev.KEYToString[code])
+		}
+	}
+}

@@ -1,0 +1,37 @@
+# Quill settings
+#
+# After editing, apply your changes with:  quill config apply
+# Go back to the defaults with:            quill config reset
+#
+# Each action takes one or more keys: ["h"] or ["h", "left"]. Use [] to turn an
+# action off. An action you delete from this file keeps its default.
+#
+# Key names are positions on a US keyboard. List them with: quill config keys
+
+# Switches between keyboard and pointer mode. Reserved for Quill in both modes.
+toggle = ["capslock"]
+
+# Seconds without a key press before pointer mode switches back to keyboard mode.
+# Use 0 to stay in pointer mode until you press the toggle key.
+timeout = 10
+
+# Everything below applies in pointer mode only.
+
+[move]
+left  = ["h"]
+down  = ["j"]
+up    = ["k"]
+right = ["l"]
+
+# Active while held down, together with the movement keys.
+[hold]
+precise = ["a"]
+scroll  = ["s"]
+zoom    = ["z"]
+
+[click]
+left    = ["n", "e"]
+right   = ["m", "r"]
+middle  = []          # for example ["space"], which then no longer types in pointer mode
+back    = ["q"]
+forward = ["w"]

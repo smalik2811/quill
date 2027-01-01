@@ -1,13 +1,16 @@
 package quill
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -33,57 +36,194 @@ type hyprlandCursorPos struct {
 	Y float64 `json:"y"`
 }
 
+// HyprlandClient talks to the Hyprland instance of the active session. Hyprland
+// may start after Quill, restart, or belong to a different user after a session
+// switch, so refresh must be called periodically to keep socketPath current.
 type HyprlandClient struct {
-	socketPath string
-	mu         sync.Mutex
-	monitors   []hyprlandMonitor
-	lastMon    time.Time
+	sockMu      sync.Mutex
+	socketPath  string
+	queryFailed bool // set when a query fails, so refresh re-probes the socket
+
+	mu       sync.Mutex
+	monitors []hyprlandMonitor
+	lastMon  time.Time
+
+	speed *pointerSpeed
 }
 
-func findHyprlandSocket() string {
-	// 1. Direct environment variables
+const (
+	runUserDir   = "/run/user"
+	seatFilePath = "/run/systemd/seats/seat0"
+)
+
+// hyprlandSocketCandidates lists the sockets Quill may use, best first.
+func hyprlandSocketCandidates() []string {
+	// 1. Running inside the user's own session
 	his := os.Getenv("HYPRLAND_INSTANCE_SIGNATURE")
 	xdg := os.Getenv("XDG_RUNTIME_DIR")
 	if his != "" && xdg != "" {
-		sock := fmt.Sprintf("%s/hypr/%s/.socket.sock", xdg, his)
+		sock := filepath.Join(xdg, "hypr", his, ".socket.sock")
 		if _, err := os.Stat(sock); err == nil {
-			return sock
+			return []string{sock}
 		}
 	}
 
-	// 2. Under sudo, check SUDO_UID
-	sudoUID := os.Getenv("SUDO_UID")
-	if sudoUID != "" {
-		pattern := fmt.Sprintf("/run/user/%s/hypr/*/.socket.sock", sudoUID)
-		if matches, err := filepath.Glob(pattern); err == nil && len(matches) > 0 {
-			return matches[len(matches)-1]
+	// 2. Under sudo, use the invoking user's session
+	if sudoUID := os.Getenv("SUDO_UID"); sudoUID != "" {
+		if socks := hyprlandSocketsFor(runUserDir, sudoUID); len(socks) > 0 {
+			return socks
 		}
 	}
 
-	// 3. Fallback scan under /run/user/
-	if matches, err := filepath.Glob("/run/user/*/hypr/*/.socket.sock"); err == nil && len(matches) > 0 {
-		return matches[len(matches)-1]
+	// 3. As a system service, follow whoever is active on the seat. If the
+	// active user has no Hyprland, do not fall through to someone else's.
+	if data, err := os.ReadFile(seatFilePath); err == nil {
+		if uid := parseActiveUID(string(data)); uid != "" {
+			return hyprlandSocketsFor(runUserDir, uid)
+		}
 	}
 
+	// 4. No seat information (e.g. no systemd-logind)
+	return hyprlandSocketsFor(runUserDir, "*")
+}
+
+// hyprlandSocketsFor finds the sockets of one user, or of all with uid "*".
+//
+// The daemon may list hypr/ but only pass through the directories above and
+// below it, so each path is built and tested. A single Glob over the whole path
+// would try to list those directories and silently find nothing.
+func hyprlandSocketsFor(runDir, uid string) []string {
+	users, _ := filepath.Glob(filepath.Join(runDir, uid))
+	var socks []string
+	for _, user := range users {
+		hypr := filepath.Join(user, "hypr")
+		instances, _ := os.ReadDir(hypr)
+		for _, instance := range instances {
+			sock := filepath.Join(hypr, instance.Name(), ".socket.sock")
+			if _, err := os.Stat(sock); err == nil {
+				socks = append(socks, sock)
+			}
+		}
+	}
+	slices.Reverse(socks)
+	return socks
+}
+
+// parseActiveUID extracts ACTIVE_UID from logind's seat state file. This is the
+// file sd_seat_get_active(3) reads; its format is not a stable API, so callers
+// must cope with an empty result.
+func parseActiveUID(seat string) string {
+	for line := range strings.Lines(seat) {
+		if uid, ok := strings.CutPrefix(strings.TrimSpace(line), "ACTIVE_UID="); ok {
+			return uid
+		}
+	}
 	return ""
 }
 
-func NewHyprlandClient() EdgeDistanceProvider {
-	sock := findHyprlandSocket()
-	if sock == "" {
-		return nil
+// NewHyprlandClient returns a client that is unconnected until refresh finds a socket.
+func NewHyprlandClient(speed *pointerSpeed) *HyprlandClient {
+	return &HyprlandClient{speed: speed}
+}
+
+// refresh re-evaluates which socket to use. It returns true when the client has
+// switched to a new Hyprland instance.
+func (h *HyprlandClient) refresh(candidates []string) bool {
+	h.sockMu.Lock()
+	current, failed := h.socketPath, h.queryFailed
+	h.sockMu.Unlock()
+
+	if current != "" && !failed && slices.Contains(candidates, current) {
+		return false
 	}
-	return &HyprlandClient{
-		socketPath: sock,
+
+	// A crashed Hyprland leaves its socket file behind, so require a reply.
+	next := ""
+	for _, sock := range candidates {
+		if _, err := querySocket(sock, "j/cursorpos"); err == nil {
+			next = sock
+			break
+		}
+	}
+
+	h.sockMu.Lock()
+	h.socketPath, h.queryFailed = next, false
+	h.sockMu.Unlock()
+
+	if next == current {
+		return false
+	}
+
+	h.mu.Lock()
+	h.monitors = nil
+	h.mu.Unlock()
+	return next != ""
+}
+
+func (h *HyprlandClient) linkState() string {
+	h.sockMu.Lock()
+	defer h.sockMu.Unlock()
+	if h.socketPath == "" {
+		return "not connected"
+	}
+	return HyprlandConnected
+}
+
+const hyprlandRefreshInterval = 2 * time.Second
+
+// watch keeps the client connected to the active session's Hyprland until ctx ends.
+func (h *HyprlandClient) watch(ctx context.Context) {
+	ticker := time.NewTicker(hyprlandRefreshInterval)
+	defer ticker.Stop()
+	link := &stateFile{path: HyprlandFilePath}
+	last := ""
+	for {
+		if h.refresh(hyprlandSocketCandidates()) {
+			h.logPointerSettings()
+		}
+		if state := h.linkState(); state != last {
+			log.Printf("Hyprland: %s", state)
+			link.publish(state)
+			last = state
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-h.speed.apply:
+			// The speed changed, or pointer mode began and a reload may have
+			// dropped the settings. Checking for that on a timer instead would
+			// send commands while the pointer moves.
+			h.logPointerSettings()
+		case <-ticker.C:
+		}
 	}
 }
 
 func (h *HyprlandClient) sendCommand(cmd string) ([]byte, error) {
-	if h == nil || h.socketPath == "" {
-		return nil, fmt.Errorf("hyprland client is nil or unconfigured")
+	if h == nil {
+		return nil, fmt.Errorf("hyprland client is nil")
 	}
 
-	conn, err := net.DialTimeout("unix", h.socketPath, 20*time.Millisecond)
+	h.sockMu.Lock()
+	sock := h.socketPath
+	h.sockMu.Unlock()
+	if sock == "" {
+		return nil, fmt.Errorf("not connected to hyprland")
+	}
+
+	data, err := querySocket(sock, cmd)
+	if err != nil {
+		h.sockMu.Lock()
+		if h.socketPath == sock {
+			h.queryFailed = true
+		}
+		h.sockMu.Unlock()
+	}
+	return data, err
+}
+
+func querySocket(sock, cmd string) ([]byte, error) {
+	conn, err := net.DialTimeout("unix", sock, 20*time.Millisecond)
 	if err != nil {
 		return nil, err
 	}
@@ -259,37 +399,27 @@ func (h *HyprlandClient) ScreenScaleFactor() float64 {
 	return factor
 }
 
-// ConfigureCompositor automatically sets flat acceleration profile and neutral
-// sensitivity on the compositor for the virtual Quill pointer device.
-func (h *HyprlandClient) ConfigureCompositor() {
-	if h == nil || h.socketPath == "" {
-		return
+func (h *HyprlandClient) logPointerSettings() {
+	if h.linkState() != HyprlandConnected {
+		return // done on connecting
 	}
-
-	// 1. Hyprland keyword syntax
-	commands := []string{
-		"keyword device[quill-pointer]:accel_profile flat",
-		"keyword device[quill-pointer]:sensitivity 0.0",
-		"keyword device:quill-pointer:accel_profile flat",
-		"keyword device:quill-pointer:sensitivity 0.0",
+	if err := h.configurePointer(); err != nil {
+		log.Printf("the pointer may feel too fast or slow: %v", err)
 	}
-	for _, cmd := range commands {
-		_, _ = h.sendCommand(cmd)
-	}
-
-	// 2. Hyprland Lua syntax for configurations using non-legacy / Lua parser
-	luaCmd := `eval if hl and hl.config then hl.config({ device = { ["quill-pointer"] = { accel_profile = "flat", sensitivity = 0 } } }) end`
-	_, _ = h.sendCommand(luaCmd)
 }
 
-// AutoConfigureCompositor applies zero-config acceleration fixes across known compositors.
-func AutoConfigureCompositor(provider EdgeDistanceProvider) {
-	if client, ok := provider.(*HyprlandClient); ok && client != nil {
-		client.ConfigureCompositor()
+// configurePointer gives Quill's pointer the chosen speed, whatever the user's
+// mouse settings are. The Lua variable disappears when Hyprland's config is
+// reloaded, as the settings do, so this does nothing while they are in place.
+func (h *HyprlandClient) configurePointer() error {
+	reply, err := h.sendCommand(fmt.Sprintf(`eval if quill_pointer_sensitivity ~= %[1]v then `+
+		`hl.device({ name = "quill-pointer", accel_profile = "flat", sensitivity = %[1]v }) `+
+		`quill_pointer_sensitivity = %[1]v end`, sensitivityFor(h.speed.get())))
+	if err != nil {
+		return err
 	}
-
-	// Also support Sway / wlroots if running
-	if os.Getenv("SWAYSOCK") != "" {
-		_ = exec.Command("swaymsg", "input", "type:pointer", "accel_profile", "flat").Run()
+	if answer := strings.TrimSpace(string(reply)); answer != "ok" {
+		return fmt.Errorf("Hyprland refused the pointer settings: %s", answer)
 	}
+	return nil
 }
