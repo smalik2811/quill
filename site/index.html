@@ -33,10 +33,11 @@
     <div class="stage">
       <div class="intro">
         <h1>Move the mouse without touching it.</h1>
-        <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a> on <a href="#install">x86 PCs</a>.</p>
+        <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is a free Linux tool, made for <a href="https://omarchy.org">Omarchy</a> and its Hyprland desktop, on <a href="#install">x86 PCs</a>.</p>
       </div>
       <div class="laptop" id="laptop">
-      <div class="screen" id="screen" tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
+      <!-- data-nosnippet: the sample text in the demo should not describe Quill in search results -->
+      <div class="screen" id="screen" data-nosnippet tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
         <div class="bar"><button type="button" data-go="1" aria-label="Workspace 1: move, click, scroll and type">1</button><button type="button" data-go="2" aria-label="Workspace 2: zoom">2</button><button type="button" data-go="3" aria-label="Workspace 3: drag, go back, aim and right-click">3</button><i class="mode" id="mode"></i><b id="mode-name">Keyboard mode</b><button type="button" id="full" aria-keyshortcuts="Control+Enter" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="full-name">Full screen</span><kbd class="keyed">Ctrl Enter</kbd></button></div>
         <div data-ws="1">
         <div class="win note"><p>notes.txt</p><div id="note"></div></div>
