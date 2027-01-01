@@ -223,8 +223,17 @@ function zoomPicture(factor) {
   view = { s: next, x: px - (px - view.x) * k, y: py - (py - view.y) * k };
   showPicture();
   if (next >= 8) finish(2, 2);
-  if (canRead()) finish(2, 3); // already in view, so there is nothing to drag
+  if (canRead()) finish(2, 3); // already in view, so there is nothing to scroll
   if (next < 1.3 && done[2].has(2)) finish(2, 4);
+}
+// Scrolling down shows what is further down, so the picture itself moves up.
+function scrollPicture(right, below, dt) {
+  if (!right && !below) return;
+  const step = 0.8 * viewer.clientHeight * dt;
+  view.x -= right * step / viewer.clientWidth;
+  view.y -= below * step / viewer.clientHeight;
+  showPicture();
+  if (canRead()) finish(2, 3);
 }
 function dragBy(dx, dy) {
   if (drag === "file") {
@@ -260,7 +269,9 @@ function frame(now) {
       if (live) tell("10 seconds without a key, so Quill went back to typing. CapsLock brings the pointer back.");
     }
     const scroll = down("KeyS"), zooming = down("KeyZ");
-    if (scroll) {
+    if (scroll && ws === 2) {
+      scrollPicture(down("KeyL") - down("KeyH"), down("KeyJ") - down("KeyK"), dt);
+    } else if (scroll) {
       const dy = (down("KeyJ") - down("KeyK")) * 260 * dt;
       if (dy) { offset = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, offset + dy)); scroller.scrollTop = offset; if (dy > 0 && ws === 1) finish(1, 3); }
     } else if (zooming) {
@@ -438,9 +449,9 @@ async function play() {
       await goTo(goButtons[1]); await tap("KeyN"); await wait(500);
       await goTo(label); await wait(200);
       await chord("KeyZ", "KeyJ", 1800); await wait(300);
-      press("KeyE"); await wait(150); press("KeyK");
+      press("KeyS"); await wait(150); press("KeyJ");
       for (let i = 0; i < 120 && !canRead(); i++) await wait(16);
-      release("KeyK"); release("KeyE"); await wait(1800);
+      release("KeyJ"); release("KeyS"); await wait(1800);
       await chord("KeyZ", "KeyK", 2100); await wait(400);
 
       await goTo(goButtons[2]); await tap("KeyN"); await wait(500);
