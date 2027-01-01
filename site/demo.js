@@ -10,7 +10,7 @@ const friction = (distance, size, held) =>
 const $ = id => document.getElementById(id);
 const screen = $("screen"), pointer = $("pointer"), note = $("note"), scroller = $("scroller");
 const target = $("target"), other = $("other"), menu = $("menu"), laptop = $("laptop");
-const viewer = $("viewer"), file = $("file"), folder = $("folder"), dot = $("dot-target"), full = $("full");
+const viewer = $("viewer"), file = $("file"), folder = $("folder"), full = $("full");
 const goButtons = [...document.querySelectorAll("[data-go]")];
 const lists = [...document.querySelectorAll("[data-tasks]")], tasksOf = n => [...lists[n - 1].children];
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -52,11 +52,12 @@ let pointing = false, live = false, idle = 0, zoom = 1, text = "";
 let ws = 1;                    // the workspace on screen
 let done = [];                 // for each workspace, the steps finished
 let view = { s: 1, x: 0, y: 0 }; // the picture: its zoom, and its offset in viewer sizes
-let drag = null;               // "file" or "picture" while the button is held on it
+let drag = null;               // "file", "picture" or "line" while the button is held on it
 let moved = { x: 0, y: 0 };    // how far the file has been dragged, in screen sizes
 let page = 1;                  // in the browser of workspace 3
 const held = new Map(); // key code -> seconds held
 const down = code => held.has(code);
+const buttons = new Set();     // mouse buttons held: 0 is the left one, 2 the right one
 
 let shown = "";
 function show() {
@@ -111,6 +112,7 @@ function setMode(on) {
   pointing = on;
   idle = 0;
   held.clear();
+  buttons.clear();
   pointer.classList.remove("down");
   for (const k of Object.values(caps)) k.classList.remove("on");
   $("go-back").classList.remove("lit");
@@ -124,6 +126,30 @@ function over(el) {
   return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 }
 
+function leftDown(byMouse) {
+  pointer.classList.add("down");
+  const onMenu = over(menu); // a click on the menu must not reach what is behind it
+  menu.hidden = true;
+  if (onMenu) return;
+  if (over(target)) { target.classList.add("done"); target.textContent = "Saved"; finish(1, 2); }
+  if (over(other)) { target.classList.remove("done"); target.textContent = "Save"; }
+  const start = ringDots.findIndex(over);
+  if (start >= 0) startLine(start);
+  if (over(file) && !file.classList.contains("gone")) pickUp();
+  else if (over(viewer)) drag = "picture";
+  const go = goButtons.find(over);
+  if (go) setWorkspace(+go.dataset.go);
+  if (live && !byMouse && over(full)) toggleFull(); // the mouse does it on "click"
+}
+function rightDown() {
+  pointer.classList.add("down");
+  menu.hidden = false;
+  finish(3, 4);
+  // Opens at the pointer, but never past the edge of the screen.
+  const room = (at, size, menuSize) => Math.max(0, Math.min(at * size, size - menuSize - 6)) + "px";
+  menu.style.left = room(pos.x, screen.clientWidth, menu.offsetWidth);
+  menu.style.top = room(pos.y, screen.clientHeight, menu.offsetHeight);
+}
 function press(code, char) {
   idle = 0;
   if (code === "CapsLock") {
@@ -143,42 +169,24 @@ function press(code, char) {
     return;
   }
   held.set(code, 0);
-  if (code === "KeyN" || code === "KeyE") {
-    pointer.classList.add("down");
-    const onMenu = over(menu); // a click on the menu must not reach what is behind it
-    menu.hidden = true;
-    if (onMenu) return;
-    if (over(target)) { target.classList.add("done"); target.textContent = "Saved"; finish(1, 2); }
-    if (over(other)) { target.classList.remove("done"); target.textContent = "Save"; }
-    if (over(dot)) { dot.classList.add("done"); if (down("KeyA")) finish(3, 3); else if (live) tell("Good aim. Now try it while holding A."); }
-    if (over(file) && !file.classList.contains("gone")) pickUp();
-    else if (over(viewer)) drag = "picture";
-    const go = goButtons.find(over);
-    if (go) setWorkspace(+go.dataset.go);
-    if (live && over(full)) toggleFull();
-  }
+  if (code === "KeyN" || code === "KeyE") leftDown();
   if (ws === 3 && (code === "KeyQ" || code === "KeyW")) {
     turnPage(code === "KeyQ" ? -1 : 1);
     $(code === "KeyQ" ? "go-back" : "go-next").classList.add("lit");
   }
-  if (code === "KeyM" || code === "KeyR") {
-    pointer.classList.add("down");
-    menu.hidden = false;
-    finish(3, 4);
-    // Opens at the pointer, but never past the edge of the screen.
-    const room = (at, size, menuSize) => Math.max(0, Math.min(at * size, size - menuSize - 6)) + "px";
-    menu.style.left = room(pos.x, screen.clientWidth, menu.offsetWidth);
-    menu.style.top = room(pos.y, screen.clientHeight, menu.offsetHeight);
-  }
+  if (code === "KeyM" || code === "KeyR") rightDown();
 }
 function release(code) {
   idle = 0;
   held.delete(code);
   caps[code]?.classList.remove("on");
-  if (!["KeyN", "KeyE", "KeyM", "KeyR"].some(down)) pointer.classList.remove("down");
+  letGo();
   if (code === "KeyQ") $("go-back").classList.remove("lit");
   if (code === "KeyW") $("go-next").classList.remove("lit");
-  if (drag && !down("KeyN") && !down("KeyE")) drop();
+}
+function letGo() {
+  if (!buttons.size && !["KeyN", "KeyE", "KeyM", "KeyR"].some(down)) pointer.classList.remove("down");
+  if (drag && !buttons.has(0) && !down("KeyN") && !down("KeyE")) drop();
 }
 
 // --- workspaces 2 and 3
@@ -211,10 +219,60 @@ function drop() {
     file.classList.remove("dragged");
     folder.classList.remove("near");
   }
+  if (drag === "line") loose.setAttribute("d", "");
   drag = null;
 }
 function placeFile() {
   file.style.transform = `translate(${moved.x * screen.clientWidth}px, ${moved.y * screen.clientHeight}px)`;
+}
+// Six dots to join into a ring, one neighbor after the other, in any order.
+const ring = $("ring"), svg = (name, attributes) => {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [k, v] of Object.entries(attributes)) el.setAttribute(k, v);
+  return ring.appendChild(el);
+};
+const corners = Array.from({ length: 6 }, (_, i) => [100 + 30 * Math.cos(i * Math.PI / 3), 50 + 30 * Math.sin(i * Math.PI / 3)]);
+const sides = corners.map(([x, y], i) => svg("path", { d: `M${x} ${y}L${corners[(i + 1) % 6]}` }));
+const loose = svg("path", { d: "", class: "loose" });
+const ringDots = corners.map(([cx, cy]) => svg("circle", { cx, cy, r: 5 }));
+const joined = new Set(); // side i goes from dot i to the next one
+let from = 0;
+function showRing() {
+  sides.forEach((el, i) => el.classList.toggle("joined", joined.has(i)));
+  ringDots.forEach((el, i) => el.classList.toggle("joined", joined.has(i) || joined.has((i + 5) % 6)));
+  ring.classList.toggle("whole", joined.size === 6);
+}
+function startLine(dot) {
+  if (joined.size === 6) joined.clear(); // once more
+  drag = "line";
+  from = dot;
+  showRing();
+  drawLine();
+}
+function drawLine() {
+  const s = screen.getBoundingClientRect();
+  const { x, y } = new DOMPoint(s.left + pos.x * s.width, s.top + pos.y * s.height).matrixTransform(ring.getScreenCTM().inverse());
+  const [fx, fy] = corners[from], next = [(from + 1) % 6, (from + 5) % 6];
+  const reached = next.find(n => over(ringDots[n]));
+  if (reached !== undefined) {
+    joined.add(reached === next[0] ? from : reached);
+    from = reached;
+    showRing();
+    if (joined.size === 6) { drop(); finish(3, 3); return; }
+    return drawLine();
+  }
+  // How far the pointer is from the nearer of the two sides it may follow.
+  const away = Math.min(...next.map(n => {
+    const dx = corners[n][0] - fx, dy = corners[n][1] - fy;
+    const t = Math.max(0, Math.min(1, ((x - fx) * dx + (y - fy) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(x - fx - t * dx, y - fy - t * dy);
+  }));
+  if (away > 9) {
+    drop();
+    if (live) tell("The line broke. Hold A to move slowly, and carry on from any dot.");
+    return;
+  }
+  loose.setAttribute("d", `M${fx} ${fy}L${x} ${y}`);
 }
 const PAGES = [
   ["Goose feathers", "The five outer feathers of each wing made the best pens."],
@@ -255,15 +313,25 @@ function zoomPicture(factor) {
   if (next < 1.3 && done[2].has(2)) finish(2, 4);
 }
 // Scrolling down shows what is further down, so the picture itself moves up.
-function scrollPicture(right, below, dt) {
+function scrollPicture(right, below) { // in pixels
   if (!right && !below) return;
-  const step = 0.8 * viewer.clientHeight * dt;
-  view.x -= right * step / viewer.clientWidth;
-  view.y -= below * step / viewer.clientHeight;
+  view.x -= right / viewer.clientWidth;
+  view.y -= below / viewer.clientHeight;
   showPicture();
   if (canRead()) finish(2, 3);
 }
+function scrollText(below) {
+  const limit = scroller.scrollHeight - scroller.clientHeight;
+  offset = Math.max(0, Math.min(limit, offset + below));
+  scroller.scrollTop = offset;
+  if (below > 0) finish(1, 3);
+}
+function zoomText(factor) {
+  zoom = Math.max(0.8, Math.min(1.8, zoom * factor));
+  scroller.style.fontSize = zoom + "em";
+}
 function dragBy(dx, dy) {
+  if (drag === "line") return drawLine();
   if (drag === "file") {
     moved.x += dx;
     moved.y += dy;
@@ -279,6 +347,11 @@ function dragBy(dx, dy) {
 }
 
 // --- movement
+function movePointer(x, y) {
+  const before = pos;
+  pos = { x: Math.max(0, Math.min(0.995, x)), y: Math.max(0, Math.min(0.985, y)) };
+  if (drag && (pos.x !== before.x || pos.y !== before.y)) dragBy(pos.x - before.x, pos.y - before.y);
+}
 function axis(minus, plus, at, size, dt) {
   const dir = down(plus) - down(minus);
   if (!dir) return 0;
@@ -300,28 +373,24 @@ function frame(now) {
     }
     const scroll = down("KeyS"), zooming = down("KeyZ");
     if (scroll && ws === 2) {
-      scrollPicture(down("KeyL") - down("KeyH"), down("KeyJ") - down("KeyK"), dt);
+      const step = 0.8 * viewer.clientHeight * dt;
+      scrollPicture((down("KeyL") - down("KeyH")) * step, (down("KeyJ") - down("KeyK")) * step);
     } else if (scroll) {
       const dy = (down("KeyJ") - down("KeyK")) * 260 * dt;
-      if (dy) { offset = Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, offset + dy)); scroller.scrollTop = offset; if (dy > 0 && ws === 1) finish(1, 3); }
+      if (dy && ws === 1) scrollText(dy);
     } else if (zooming) {
       const way = down("KeyJ") - down("KeyK");
       if (ws === 2 && way) zoomPicture(1 + way * 1.6 * dt);
-      if (ws === 1) {
-        zoom = Math.max(0.8, Math.min(1.8, zoom * (1 + way * dt)));
-        scroller.style.fontSize = zoom + "em";
-      }
+      if (ws === 1 && way) zoomText(1 + way * dt);
     } else {
-      const w = 1920, before = { ...pos }, h = w * screen.clientHeight / screen.clientWidth;
-      pos.x = Math.max(0, Math.min(0.995, pos.x + axis("KeyH", "KeyL", pos.x * w, w, dt) / w));
-      pos.y = Math.max(0, Math.min(0.985, pos.y + axis("KeyK", "KeyJ", pos.y * h, h, dt) / h));
-      if (drag && (pos.x !== before.x || pos.y !== before.y)) dragBy(pos.x - before.x, pos.y - before.y);
+      const w = 1920, h = w * screen.clientHeight / screen.clientWidth;
+      movePointer(pos.x + axis("KeyH", "KeyL", pos.x * w, w, dt) / w, pos.y + axis("KeyK", "KeyJ", pos.y * h, h, dt) / h);
     }
     for (const [code, t] of held) held.set(code, t + dt);
     if (over(target)) finish(1, 1);
     if (ws === 2 && over(label)) finish(2, 1);
   }
-  const hovered = pointing ? (drag === "file" ? [] : over(menu) ? [...menu.children] : [target, other, file, folder, dot, full, ...goButtons]).find(el => over(el) && !el.classList.contains("gone")) : undefined;
+  const hovered = live || pointing ? (drag === "file" ? [] : over(menu) ? [...menu.children] : [target, other, file, folder, ...ringDots, full, ...goButtons]).find(el => over(el) && !el.classList.contains("gone")) : undefined;
   if (hovered !== wasHovered) {
     wasHovered?.classList.remove("over");
     hovered?.classList.add("over");
@@ -354,7 +423,7 @@ function reset() {
   view = { s: 1, x: 0, y: 0 }; page = 1; turned = new Set();
   showPicture(); showPage();
   drag = null; file.classList.remove("gone", "dragged"); file.style.transform = ""; moved = { x: 0, y: 0 };
-  $("folder-name").textContent = "Sent"; dot.classList.remove("done");
+  $("folder-name").textContent = "Sent"; joined.clear(); showRing();
   scroller.scrollTop = 0; scroller.style.fontSize = "";
   target.classList.remove("done"); target.textContent = "Save";
   setMode(false);
@@ -378,7 +447,7 @@ for (const type of ["keydown", "keyup", "mousemove"]) addEventListener(type, e =
 function leave(capsOn) {
   if (!live) return;
   live = false;
-  document.body.classList.remove("live");
+  document.body.classList.remove("live", "away");
   tell(capsOn ? CAPS_ON : INVITE);
   setMode(false);
   if (!calm) play();
@@ -386,12 +455,67 @@ function leave(capsOn) {
 // On click, not on press: the button hides, and hiding it halfway through a
 // click would lose the keyboard focus. Clicks on the button arrive here too.
 screen.addEventListener("click", e => {
+  const was = live, hit = el => {
+    const r = el.getBoundingClientRect();
+    return e.detail ? e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom : el === e.target;
+  };
   screen.focus({ preventScroll: true });
   takeOver();
-  const go = e.target.closest("[data-go]");
+  if (was && byMouse && e.detail) { if (over(full)) toggleFull(); return; } // the rest is done on press
+  if (!was && byMouse && e.detail) { mouse = { x: e.clientX, y: e.clientY }; toMouse(); }
+  const go = goButtons.find(hit);
   if (go) setWorkspace(+go.dataset.go);
-  if (e.target.closest("#full")) toggleFull();
+  if (hit(full)) toggleFull();
 });
+
+// --- the visitor's mouse: Quill leaves it alone, so it moves the same pointer
+let mouse = { x: 0, y: 0 }, byMouse = false; // where it is in the window; what pressed last
+const inScreen = () => {
+  const s = screen.getBoundingClientRect();
+  return { x: (mouse.x - s.left) / s.width, y: (mouse.y - s.top) / s.height, w: s.width, h: s.height };
+};
+function toMouse() {
+  const m = inScreen();
+  movePointer(m.x, m.y);
+}
+screen.addEventListener("pointerenter", e => {
+  if (!live || e.pointerType !== "mouse" || (e.clientX === mouse.x && e.clientY === mouse.y)) return;
+  mouse = { x: e.clientX, y: e.clientY };
+  if (!buttons.size) toMouse();
+});
+screen.addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse") return;
+  const from = inScreen(), moved = Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y);
+  mouse = { x: e.clientX, y: e.clientY };
+  if (!live || !moved) return;
+  // The keys may have moved the pointer away from the real one, which a page
+  // cannot move. Close that gap little by little instead of jumping.
+  const to = inScreen(), keep = Math.exp(-moved / 120);
+  movePointer(to.x + (pos.x - from.x) * keep, to.y + (pos.y - from.y) * keep);
+});
+screen.addEventListener("pointerdown", e => {
+  byMouse = e.pointerType === "mouse";
+  if (!live || !byMouse || (e.button !== 0 && e.button !== 2)) return;
+  screen.focus({ preventScroll: true });
+  screen.setPointerCapture(e.pointerId); // so that a drag can leave the screen
+  buttons.add(e.button);
+  e.button ? rightDown() : leftDown(true);
+});
+for (const type of ["pointerup", "pointercancel"]) screen.addEventListener(type, e => {
+  if (e.pointerType !== "mouse" || !buttons.size) return;
+  buttons.clear();
+  letGo();
+});
+screen.addEventListener("contextmenu", e => { if (live) e.preventDefault(); });
+screen.addEventListener("wheel", e => {
+  if (!live) return;
+  const unit = e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? 300 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
+  const was = [view.x, view.y, view.s, offset, zoom].join(), factor = Math.exp(-Math.max(-60, Math.min(60, dy)) / 200);
+  if (over(viewer)) e.ctrlKey ? zoomPicture(factor) : scrollPicture(dx, dy);
+  if (over(scroller)) e.ctrlKey ? zoomText(factor) : scrollText(dy);
+  // At the end of what can be scrolled, the page itself scrolls on.
+  if (e.ctrlKey || was !== [view.x, view.y, view.s, offset, zoom].join()) e.preventDefault();
+}, { passive: false });
 
 // --- full screen, with the picture of the keyboard
 full.hidden = !document.fullscreenEnabled; // iPhones do not offer it
@@ -405,7 +529,10 @@ document.addEventListener("fullscreenchange", () => {
   if (live) screen.focus({ preventScroll: true });
 });
 // Coming back to a demo in progress is enough, without another click.
+const away = on => document.body.classList.toggle("away", on);
+laptop.addEventListener("pointerleave", e => { if (live && e.pointerType === "mouse") away(true); });
 laptop.addEventListener("pointerenter", () => {
+  away(false);
   if (live && document.activeElement !== screen) screen.focus({ preventScroll: true });
 });
 screen.addEventListener("blur", () => { if (live) setMode(pointing); });
@@ -415,6 +542,7 @@ screen.addEventListener("keydown", e => {
   if (e.target !== screen || e.ctrlKey || e.altKey || e.metaKey) return;
   if (!live) { if (e.code === "Enter") { e.preventDefault(); takeOver(); } return; }
   if (e.code === "Tab") return;
+  away(false); // someone is playing, wherever the mouse is
   if (e.code === "Escape") { leave(e.getModifierState("CapsLock")); screen.blur(); return; }
   if (e.repeat && (pointing || e.code === "CapsLock")) { e.preventDefault(); return; }
   const letter = e.code.startsWith("Key");
@@ -502,7 +630,10 @@ async function play() {
       await goTo(file.querySelector("svg"), { middle: true }); await wait(150); press("KeyE"); await wait(200);
       await goTo(folder.querySelector("svg"), { middle: true }); await wait(250); release("KeyE"); await wait(600);
       await tap("KeyQ"); await wait(800); await tap("KeyW"); await wait(600);
-      await goTo(dot, { careful: true }); await tap("KeyE"); release("KeyA"); await wait(1800);
+      await goTo(ringDots[3], { careful: true }); press("KeyA"); await goTo(ringDots[3], { middle: true });
+      press("KeyE"); await wait(150);
+      for (const n of [4, 5, 0, 1, 2, 3]) await goTo(ringDots[n], { middle: true });
+      release("KeyE"); release("KeyA"); await wait(1800);
     }
   } catch { /* taken over */ }
 }
