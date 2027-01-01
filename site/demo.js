@@ -367,11 +367,16 @@ function takeOver() {
   const box = laptop.getBoundingClientRect();
   if (box.top < 0 || box.bottom > innerHeight) laptop.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
 }
-function leave() {
+// A page cannot keep CapsLock from working, so it may still be on afterwards.
+const INVITE = $("say").textContent, CAPS_ON = "Your CapsLock is still on. Press it once to turn it off.";
+for (const type of ["keydown", "keyup", "mousemove"]) addEventListener(type, e => {
+  if (message === CAPS_ON && !e.getModifierState("CapsLock")) tell(INVITE);
+});
+function leave(capsOn) {
   if (!live) return;
   live = false;
   document.body.classList.remove("live");
-  tell("Turn CapsLock off if your keyboard still has it on.");
+  tell(capsOn ? CAPS_ON : INVITE);
   setMode(false);
   if (!calm) play();
 }
@@ -403,7 +408,7 @@ screen.addEventListener("keydown", e => {
   if (e.target !== screen || e.ctrlKey || e.altKey || e.metaKey) return;
   if (!live) { if (e.code === "Enter") { e.preventDefault(); takeOver(); } return; }
   if (e.code === "Tab") return;
-  if (e.code === "Escape") { leave(); screen.blur(); return; }
+  if (e.code === "Escape") { leave(e.getModifierState("CapsLock")); screen.blur(); return; }
   if (e.repeat && (pointing || e.code === "CapsLock")) { e.preventDefault(); return; }
   const letter = e.code.startsWith("Key");
   if (letter || ["CapsLock", "Backspace", "Enter", "Space"].includes(e.code) || (!pointing && e.key.length === 1)) {
