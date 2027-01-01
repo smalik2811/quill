@@ -13,6 +13,8 @@
 
 Press <kbd>CapsLock</kbd> and your keyboard becomes a mouse: <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> move the pointer, and nearby keys click, scroll and zoom. Press it again to type.
 
+[![The pointer saves a file, scrolls a page and drags a letter into a folder, while the keys being pressed light up](assets/demo.gif)](https://smalik2811.github.io/quill/)
+
 **[Try it in your browser](https://smalik2811.github.io/quill/)**, without installing anything.
 
 Quill is made for and tested on [Omarchy](https://omarchy.org) (Arch Linux with Hyprland).
