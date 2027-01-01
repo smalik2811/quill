@@ -84,6 +84,8 @@ function show() {
 }
 let message = "";
 const tell = m => { message = m; };
+const ABOUT = ["", "Move, click, scroll and type.", "Zoom works in browsers, pictures and maps.", "Drag, go back, aim and right-click."];
+const WENT_BACK = "10 seconds without a key, so Quill went back to typing. CapsLock brings the pointer back.";
 const PRAISE = {
   1: "That is the whole idea. Next: press CapsLock, move onto 2 at the top and click it.",
   2: "That is zoom. Next: move onto 3 at the top and click it.",
@@ -101,7 +103,7 @@ function setWorkspace(n) {
   for (const list of lists) list.hidden = +list.dataset.tasks !== n;
   for (const b of goButtons) b.setAttribute("aria-pressed", +b.dataset.go === n);
   if (pointing) finish(n, 0);
-  if (live && done[n].size < tasksOf(n).length) tell(["", "Move, click, scroll and type.", "Zoom works in browsers, pictures and maps.", "Drag, go back, aim and right-click."][n]);
+  if (live && done[n].size < tasksOf(n).length) tell(ABOUT[n]);
   show();
 }
 function setMode(on) {
@@ -127,6 +129,7 @@ function press(code, char) {
   if (code === "CapsLock") {
     setMode(!pointing);
     if (pointing) finish(ws, 0);
+    if (pointing && message === WENT_BACK) tell(ABOUT[ws]);
     caps.CapsLock.classList.add("on");
     return;
   }
@@ -293,7 +296,7 @@ function frame(now) {
     idle = held.size ? 0 : idle + dt;
     if (idle > IDLE) {
       setMode(false);
-      if (live) tell("10 seconds without a key, so Quill went back to typing. CapsLock brings the pointer back.");
+      if (live) tell(WENT_BACK);
     }
     const scroll = down("KeyS"), zooming = down("KeyZ");
     if (scroll && ws === 2) {
@@ -400,6 +403,10 @@ document.addEventListener("fullscreenchange", () => {
   const on = document.fullscreenElement === laptop;
   $("full-name").textContent = on ? "Exit full screen" : "Full screen";
   if (live) screen.focus({ preventScroll: true });
+});
+// Coming back to a demo in progress is enough, without another click.
+laptop.addEventListener("pointerenter", () => {
+  if (live && document.activeElement !== screen) screen.focus({ preventScroll: true });
 });
 screen.addEventListener("blur", () => { if (live) setMode(pointing); });
 
