@@ -57,6 +57,8 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .bar button[aria-pressed=true] { background: #35417a; color: #fff; font-weight: 700; } .bar button:hover { background: #2b386f; color: #fff; }
 .bar .over, .icons .over { outline: 2px solid #fff; outline-offset: 1px; }
 #full { display: flex; align-items: center; gap: .5em; margin-left: .6em; background: #2b386f; color: #e9ecf8; font-weight: 550; } #full:hover { background: #3c4b8c; color: #fff; }
+#full kbd { padding: .15em .45em; border-radius: 4px; background: #17204a; color: #b9c2e6; box-shadow: none; font-size: .82em; font-weight: 550; }
+@container (max-width: 44rem) { #full kbd { display: none; } }
 #full svg { width: 1.2em; fill: none; stroke: currentColor; stroke-width: 2.5; }
 .bar .mode { margin-left: auto; font-size: 1.25em; } .bar b { font-weight: 550; }
 .mode { display: inline-block; width: 1em; height: 1em; border: .16em solid currentColor; border-radius: .22em; }

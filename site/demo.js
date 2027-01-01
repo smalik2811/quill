@@ -271,7 +271,7 @@ function drawLine() {
     const t = Math.max(0, Math.min(1, ((x - fx) * dx + (y - fy) * dy) / (dx * dx + dy * dy)));
     return Math.hypot(x - fx - t * dx, y - fy - t * dy);
   }));
-  if (away > 9) {
+  if (away > 16) { // about half a side, so that a wobble does not end it
     drop();
     if (live) tell("The line broke. Hold A to move slowly, and carry on from any dot.");
     return;
@@ -542,13 +542,15 @@ laptop.addEventListener("pointerenter", () => {
 screen.addEventListener("blur", () => { if (live) setMode(pointing); });
 
 // Enter starts the demo while it is in view, unless it is meant for a link or button.
+// With Ctrl it also opens or closes full screen, at any time.
 addEventListener("keydown", e => {
   const at = document.activeElement, box = screen.getBoundingClientRect(), middle = box.top + box.height / 2;
-  if (live || e.key !== "Enter" || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== "Enter" || e.repeat || e.altKey || e.metaKey || e.shiftKey || (live && !e.ctrlKey)) return;
   if ((at !== document.body && at !== screen) || middle < 0 || middle > innerHeight) return;
   e.preventDefault();
   screen.focus({ preventScroll: true });
   takeOver();
+  if (e.ctrlKey && document.fullscreenEnabled) toggleFull();
 });
 addEventListener("keyup", () => { fresh = false; });
 const MAC = /Mac/.test(navigator.platform);
