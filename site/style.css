@@ -78,7 +78,7 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .choices .done { background: #93e0c0; }
 .photo { inset: var(--top) 1.6% 2cqw; } .viewer { position: relative; height: calc(100% - 2em); overflow: hidden; }
 #picture { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 0 0; } #picture text { fill: #1b2340; text-anchor: middle; font-family: Archivo, system-ui, sans-serif; }
-.files { inset: var(--top) 50.8% 52% 1.6%; } .aim { inset: 51% 50.8% 2cqw 1.6%; } .web { inset: var(--top) 1.6% 2cqw 50.8%; }
+.files { inset: var(--top) 50.8% 52% 1.6%; } .web { inset: 51% 50.8% 2cqw 1.6%; } .aim { inset: var(--top) 1.6% 2cqw 50.8%; }
 .icons { display: flex; justify-content: space-between; align-items: end; padding: .7em 2em; } .icons span { display: grid; justify-items: center; padding: .4em .6em; border-radius: 6px; }
 .icons em { font-style: normal; } .icons svg { width: 3.4em; fill: #2b386f; stroke: #b9c2e6; stroke-width: 2; stroke-linejoin: round; } #folder svg { fill: #855600; stroke: #ffd68a; }
 #file { transition: transform .22s ease-out; } #file svg { transition: transform .2s ease-out; } #file em { transition: opacity .15s ease-out; }

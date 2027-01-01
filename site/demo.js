@@ -145,10 +145,14 @@ function rightDown() {
   pointer.classList.add("down");
   menu.hidden = false;
   finish(3, 4);
-  // Opens at the pointer, but never past the edge of the screen.
-  const room = (at, size, menuSize) => Math.max(0, Math.min(at * size, size - menuSize - 6)) + "px";
-  menu.style.left = room(pos.x, screen.clientWidth, menu.offsetWidth);
-  menu.style.top = room(pos.y, screen.clientHeight, menu.offsetHeight);
+  // Opens down and to the right of the pointer, or the other way where that
+  // does not fit, as desktop menus do.
+  const place = (at, size, menuSize) => {
+    const room = at * size + menuSize + 6 <= size;
+    return Math.max(4, room ? at * size : at * size - menuSize) + "px";
+  };
+  menu.style.left = place(pos.x, screen.clientWidth, menu.offsetWidth);
+  menu.style.top = place(pos.y, screen.clientHeight, menu.offsetHeight);
 }
 function press(code, char) {
   idle = 0;
