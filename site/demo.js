@@ -431,7 +431,7 @@ function reset() {
 }
 function takeOver() {
   if (live) return;
-  live = true;
+  live = fresh = true;
   round++;
   reset();
   document.body.classList.add("live");
@@ -537,10 +537,21 @@ laptop.addEventListener("pointerenter", () => {
 });
 screen.addEventListener("blur", () => { if (live) setMode(pointing); });
 
+// Enter starts the demo while it is in view, unless it is meant for a link or button.
+addEventListener("keydown", e => {
+  const at = document.activeElement, box = screen.getBoundingClientRect(), middle = box.top + box.height / 2;
+  if (live || e.key !== "Enter" || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+  if ((at !== document.body && at !== screen) || middle < 0 || middle > innerHeight) return;
+  e.preventDefault();
+  screen.focus({ preventScroll: true });
+  takeOver();
+});
+addEventListener("keyup", () => { fresh = false; });
 const MAC = /Mac/.test(navigator.platform);
 screen.addEventListener("keydown", e => {
   if (e.target !== screen || e.ctrlKey || e.altKey || e.metaKey) return;
-  if (!live) { if (e.code === "Enter") { e.preventDefault(); takeOver(); } return; }
+  if (!live) return;
+  if (fresh && e.repeat) { e.preventDefault(); return; }
   if (e.code === "Tab") return;
   away(false); // someone is playing, wherever the mouse is
   if (e.code === "Escape") { leave(e.getModifierState("CapsLock")); screen.blur(); return; }
@@ -583,6 +594,7 @@ $("board").addEventListener("pointerdown", e => {
 });
 
 // --- until someone takes over, the demo plays itself, through the same keys
+let fresh = false; // just started, perhaps with a key that is still down
 let round = 0; // goes up when someone takes over, which ends the playing
 const wait = (ms, mine = round) => new Promise((ok, stop) => setTimeout(() => (live || mine !== round ? stop(new Error("taken over")) : ok()), ms));
 async function tap(code, char) { press(code, char); await wait(110); release(code); await wait(60); }
