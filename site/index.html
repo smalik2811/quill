@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Quill: keyboard mouse control for Omarchy and Hyprland</title>
+<meta name="description" content="Control the mouse from your keyboard on Linux. Press CapsLock, then move, click and scroll with Vim keys. Free and open source, for Omarchy on x86 PCs.">
+<link rel="canonical" href="https://smalik2811.github.io/quill/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quill: keyboard mouse control for Omarchy and Hyprland">
+<meta property="og:description" content="Press CapsLock and H J K L move the pointer. Press it again to type. For Omarchy on x86 PCs.">
+<meta property="og:url" content="https://smalik2811.github.io/quill/">
+<meta property="og:image" content="https://smalik2811.github.io/quill/preview.png">
+<meta property="og:image:alt" content="Move the mouse without touching it. The H, J, K and L keys are highlighted.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=dev">
+<script src="demo.js?v=dev" defer></script>
+</head>
+<body>
+<header class="top wrap">
+  <a class="brand" href="#main"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#logo"/></svg>Quill</a>
+  <nav aria-label="Main">
+    <a href="#install">Install</a>
+    <a href="https://github.com/smalik2811/quill">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="demo wrap">
+    <div class="stage">
+      <div class="intro">
+        <h1>Move the mouse without touching it.</h1>
+        <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a> on <a href="#install">x86 PCs</a>.</p>
+      </div>
+      <div class="laptop" id="laptop">
+      <div class="screen" id="screen" tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
+        <div class="bar"><button type="button" data-go="1" aria-label="Workspace 1: move, click, scroll and type">1</button><button type="button" data-go="2" aria-label="Workspace 2: zoom">2</button><button type="button" data-go="3" aria-label="Workspace 3: drag, go back, aim and right-click">3</button><i class="mode" id="mode"></i><b id="mode-name">Keyboard mode</b><button type="button" id="full" aria-keyshortcuts="Control+Enter" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="full-name">Full screen</span><kbd class="keyed">Ctrl Enter</kbd></button></div>
+        <div data-ws="1">
+        <div class="win note"><p>notes.txt</p><div id="note"></div></div>
+        <div class="win page"><p>Quill feather</p>
+          <div class="scroller" id="scroller">
+            <p>A quill is a pen made from the flight feather of a large bird, most often a goose.</p>
+            <p>The hollow shaft holds the ink, which runs to the tip as you write.</p>
+            <p>Writers cut the tip again whenever it wore down, with a small blade they called a penknife.</p>
+            <p>Right-handed writers liked feathers from the left wing, since those curve away from the eyes.</p>
+            <p>For over a thousand years, most of what people wrote in Europe was written this way.</p>
+            <p>You scrolled to the end, and your hands stayed where they were.</p>
+          </div>
+        </div>
+        <div class="win dialog"><p>Save changes?</p><div class="choices"><span class="target" id="target">Save</span><span id="other">Not now</span></div></div>
+        </div>
+        <div data-ws="2" hidden>
+          <div class="win photo"><p>desk.svg</p><div class="viewer" id="viewer">
+            <svg id="picture" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <path fill="#39477f" d="M0 0H400V200H0z"/><path fill="#6b4a3a" d="M0 128H400V200H0z"/><path fill="#7d5847" d="M0 128H400V133H0z"/>
+              <path fill="#f3ead6" d="M96 142L214 138 232 186 84 190z"/><path fill="none" stroke="#9a8f7c" stroke-width="1.5" d="M108 150L204 147M106 158L208 155M103 166L196 163M101 174L150 172"/>
+              <path fill="#eceef6" d="M186 160C196 112 226 62 276 34 282 78 250 122 196 150z"/><path fill="none" stroke="#8f9bd0" stroke-width="2" d="M178 168C196 124 226 84 266 46"/><path fill="none" stroke="#b9c2e6" d="M206 122L204 104M220 102L220 82M236 82L240 60M212 126L232 122M228 104L250 96M244 84L266 70"/>
+              <g transform="translate(-44)"><path fill="#1b2340" d="M300 118h40v10l10 12v34q0 6-6 6h-48q-6 0-6-6v-34l10-12z"/><path fill="#c9a24b" d="M298 108h44v11h-44z"/>
+              <path fill="#f3ead6" d="M297 146h46v24h-46z"/><text x="320" y="154" font-size="5" font-weight="700">INK</text><g transform="translate(320 158.5) scale(.1)"><text font-size="7">You found the small print.</text><text y="13" font-size="7">No mouse needed.</text></g><path id="label" fill="none" d="M314 149h12v14h-12z"/><path id="print" fill="none" d="M315 157.6h10v2.6h-10z"/></g>
+            </svg>
+          </div></div>
+        </div>
+        <div data-ws="3" hidden>
+          <div class="win files"><p>Files</p>
+            <div class="icons"><span id="file"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h12l6 6v20H7zM19 3v6h6M11 15h10M11 20h10"/></svg><em>letter.txt</em></span><span id="folder"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7h10l3 4h13v15H3z"/></svg><em id="folder-name">Sent</em></span></div></div>
+          <div class="win aim"><p>Join the dots</p><svg id="ring" viewBox="0 0 200 100" aria-hidden="true"></svg></div>
+          <div class="win web"><p><i class="go" id="go-back"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23 16H9M15 10l-6 6 6 6"/></svg></i><i class="go" id="go-next"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16H23M17 10l6 6-6 6"/></svg></i>Browser</p><div class="article"><strong id="web-title"></strong><span id="web-text"></span></div></div>
+        </div>
+        <div class="menu" id="menu" hidden><span>Copy</span><span>Paste</span><span>Select all</span></div>
+        <!-- Bibata Modern Ice, see bibata/CREDITS.txt -->
+        <svg class="pointer" id="pointer" viewBox="0 0 256 256" aria-hidden="true"><path d="M201.163 133.54L201.149 133.528L201.134 133.515L91.6855 36.4935C86.5144 31.7659 81.4269 27.9549 76.5421 25.525C71.7671 23.1497 66.0861 21.5569 60.4133 23.1213C54.3118 24.8039 50.4875 29.4674 48.3639 34.759C46.3122 39.8715 45.4999 46.2787 45.4999 53.5383L45.4999 200.431V200.493L45.5008 200.555C45.6218 208.862 50.4279 217.843 55.9963 223.894C58.8934 227.043 62.5163 229.986 66.6704 231.742C70.9172 233.537 76.217 234.254 81.4691 231.884C85.7536 229.951 89.6754 226.055 92.8565 222.651C94.6841 220.695 96.8336 218.252 99.0355 215.749C100.71 213.847 102.414 211.91 104.03 210.126C112.189 201.122 121.346 192.286 132.161 187.407C143.013 182.511 155.809 181.375 167.963 181.146C170.959 181.089 173.85 181.087 176.65 181.085H176.663H176.686C179.447 181.083 182.164 181.081 184.662 181.019C189.231 180.906 194.643 180.609 198.777 178.88C208.711 174.723 210.972 163.838 210.753 156.445C210.521 148.596 207.57 139.272 201.163 133.54Z"/></svg>
+        <div class="veil"><button class="start" id="start" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Try it <span class="keyed">with your keyboard</span><span class="touch">with the keys below</span><kbd class="keyed">Enter</kbd></button></div>
+      </div>
+      <p class="hint" id="hint" aria-hidden="true"></p>
+      <div class="tray"><div class="board" id="board" aria-hidden="true"></div></div>
+      </div>
+      <div class="side">
+      <p class="say" id="say" role="status">Click the demo and it is yours. Then follow these steps:</p>
+      <ol class="tasks" data-tasks="1">
+        <li>Press <kbd>CapsLock</kbd></li>
+        <li>Move onto <b>Save</b> with <span class="keys"><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span></li>
+        <li>Click it with <kbd>N</kbd></li>
+        <li>Hold <kbd>S</kbd> and press <kbd>J</kbd> to scroll</li>
+        <li>Press <kbd>CapsLock</kbd> again and type</li>
+      </ol>
+      <ol class="tasks" data-tasks="2" hidden>
+        <li>Press <kbd>CapsLock</kbd></li>
+        <li>Move onto the <b>ink label</b></li>
+        <li>Hold <kbd>Z</kbd> and <kbd>J</kbd> to zoom in</li>
+        <li>Hold <kbd>S</kbd> and <kbd>J</kbd> to scroll to the small print</li>
+        <li>Hold <kbd>Z</kbd> and <kbd>K</kbd> to zoom back out</li>
+      </ol>
+      <ol class="tasks" data-tasks="3" hidden>
+        <li>Press <kbd>CapsLock</kbd></li>
+        <li>Hold <kbd>E</kbd> to drag the letter to <b>Sent</b></li>
+        <li>Go back with <kbd>Q</kbd>, forward with <kbd>W</kbd></li>
+        <li>Hold <kbd>A</kbd> and <kbd>E</kbd>, and trace the ring</li>
+        <li>Right-click with <kbd>R</kbd></li>
+      </ol>
+      </div>
+    </div>
+    <h2 class="sr">The keys</h2>
+    <div class="guide">
+      <div class="group k-move">
+        <h3>Move</h3>
+        <ul>
+          <li><span><kbd>H</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><path transform="rotate(180 16 16)" d="M6 16H26M18 8l8 8-8 8"/></svg><b>left</b></li>
+          <li><span><kbd>J</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><path transform="rotate(90 16 16)" d="M6 16H26M18 8l8 8-8 8"/></svg><b>down</b></li>
+          <li><span><kbd>K</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><path transform="rotate(-90 16 16)" d="M6 16H26M18 8l8 8-8 8"/></svg><b>up</b></li>
+          <li><span><kbd>L</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><path transform="rotate(0 16 16)" d="M6 16H26M18 8l8 8-8 8"/></svg><b>right</b></li>
+        </ul>
+        <p>The same keys as in Vim. Hold two for a diagonal.</p>
+      </div>
+      <div class="group k-click">
+        <h3>Click</h3>
+        <ul>
+          <li><span><kbd>N</kbd> or <kbd>E</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><path class="fill" d="M16 3h-1a8 8 0 0 0-8 8v3H16z"/><rect x="7" y="3" width="18" height="26" rx="8.500"/><path d="M7 14H25M16 3V14"/></svg><b>left button</b></li>
+          <li><span><kbd>M</kbd> or <kbd>R</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><path class="fill" d="M16 3h1a8 8 0 0 1 8 8v3H16z"/><rect x="7" y="3" width="18" height="26" rx="8.500"/><path d="M7 14H25M16 3V14"/></svg><b>right button</b></li>
+        </ul>
+        <p>To drag, hold <kbd>E</kbd> or <kbd>R</kbd> with your left hand and move with your right.</p>
+      </div>
+      <div class="group k-hold">
+        <h3>Hold and move</h3>
+        <ul>
+          <li><span><kbd>A</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="8"/><path d="M16 3V11M16 21V29M3 16H11M21 16H29"/></svg><b>accurate</b></li>
+          <li><span><kbd>S</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="9" width="10" height="14" rx="5"/><path d="M16 13V16M12.500 5L16 2l3.500 3M12.500 27L16 30l3.500-3"/></svg><b>scroll</b></li>
+          <li><span><kbd>Z</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="9"/><path d="M21 21L28 28M14 10V18M10 14H18"/></svg><b>zoom</b></li>
+        </ul>
+        <p>Hold one, then use the movement keys.</p>
+      </div>
+      <div class="group k-nav">
+        <h3>Browse</h3>
+        <ul>
+          <li><span><kbd>Q</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="fill" cx="16" cy="16" r="15"/><path class="on" transform="rotate(180 16 16)" d="M9 16H23M17 10l6 6-6 6"/></svg><b>back</b></li>
+          <li><span><kbd>W</kbd></span><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="fill" cx="16" cy="16" r="15"/><path class="on" transform="rotate(0 16 16)" d="M9 16H23M17 10l6 6-6 6"/></svg><b>forward</b></li>
+        </ul>
+        <p>In browsers and file managers.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="why wrap">
+    <h2>What changes when the mouse is under your fingers</h2>
+    <p class="lead">Hyprland lets you manage windows from the keyboard. Quill does the same for everything that still needs a mouse pointer: buttons, links, menus and scrolling.</p>
+    <div class="reasons">
+      <p><b>You stop reaching.</b> Click a button in the middle of a sentence, then carry on typing. Your hands stay on the home row.</p>
+      <p><b>Your shortcuts still work.</b> Super, Ctrl, Alt and Shift combinations do what they always did, even while you are moving the pointer.</p>
+      <p><b>You can't get stuck.</b> After 10 seconds without a key press, Quill goes back to typing by itself. You can change the time or turn it off.</p>
+    </div>
+  </section>
+
+  <section class="curve wrap">
+    <div>
+      <h2>Slow enough to aim, fast enough to cross the screen</h2>
+      <p>A tap nudges the pointer. Keep holding and it speeds up smoothly, then eases off near the edge of the screen so you don't overshoot. For the last few pixels, hold <kbd>A</kbd> for accurate: a slow, steady speed.</p>
+      <p>Too fast or too slow? <code>quill speed 120</code> changes it at once.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 480 260" role="img" aria-label="Pointer speed over one second of holding a key: 60 units per second at the start, 160 after 150 milliseconds, 1000 after about half a second, and 1820 after one second.">
+        <path class="axis" d="M44 16V220H464"/>
+        <path class="line" id="curve"/>
+        <circle id="dot" r="7"/>
+        <text x="44" y="244">0</text><text x="248" y="244" text-anchor="middle">0.5 s</text><text x="464" y="244" text-anchor="end">1 s held</text>
+        <text x="52" y="28">pointer speed</text>
+      </svg>
+    </figure>
+  </section>
+
+  <section class="yours wrap">
+    <h2>Set it up your way</h2>
+    <p class="lead">Changes apply straight away. No restart, and no <code>sudo</code>.</p>
+    <div class="pair">
+      <div>
+        <h3>Choose your own keys</h3>
+        <p>Run <code>quill config edit</code> to open the settings. If you make a mistake, Quill explains it and keeps the keys you had.</p>
+<pre><code>timeout = 30           # seconds; 0 = never
+
+[move]
+left = ["h", "left"]   # two keys, one action
+
+[click]
+middle = ["space"]</code></pre>
+      </div>
+      <div>
+        <h3>See the mode in your bar</h3>
+        <p>A square means you are typing, and a triangle means you are pointing. Click it to choose which keyboard Quill uses.</p>
+        <div class="modes"><span><i class="mode"></i>Keyboard mode</span><span><i class="mode on"></i>Pointer mode</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust wrap">
+    <h2>It reads your keyboard, so here is what it can do</h2>
+    <p>To tell a pointer key from a letter, Quill has to see every key you press. It can also type and move the pointer. That is a lot of trust, so it is kept in a tight box:</p>
+    <ul>
+      <li><b>No network.</b> The service is not allowed to connect to the internet.</li>
+      <li><b>Its own user.</b> It runs under a separate account, not as root and not as you.</li>
+      <li><b>Private crash reports.</b> Nothing is sent. <code>quill report</code> prints a report without keys, names or file paths, for you to read first.</li>
+      <li><b>Open source.</b> <a href="https://github.com/smalik2811/quill">Read the code</a>, or build it yourself.</li>
+    </ul>
+  </section>
+
+  <section class="install wrap" id="install">
+    <h2>Install Quill</h2>
+    <div class="fits">
+      <p class="yes"><b>Works on x86 PCs</b> Computers with a 64-bit Intel or AMD processor.</p>
+      <p class="no"><b>Not yet on ARM</b> That includes ARM PCs, Snapdragon PCs and Apple Silicon Macs.</p>
+    </div>
+    <p>Not sure which you have? Run <code>uname -m</code>. If it says <code>x86_64</code>, paste this into a terminal:</p>
+    <div class="cmd">
+<pre><code id="cmd">curl -fLO https://github.com/smalik2811/quill/releases/latest/download/quill-linux-amd64.tar.gz
+curl -fLO https://github.com/smalik2811/quill/releases/latest/download/quill-linux-amd64.tar.gz.sha256
+sha256sum -c quill-linux-amd64.tar.gz.sha256 &amp;&amp;
+tar -xzf quill-linux-amd64.tar.gz &amp;&amp;
+sudo ./quill install</code></pre>
+      <button type="button" id="copy">Copy</button>
+    </div>
+    <p>Then press <kbd>CapsLock</kbd>. It starts by itself from now on, and <code>sudo quill uninstall</code> removes it.</p>
+    <p>The <a href="https://github.com/smalik2811/quill#readme">README</a> covers building from source and every setting. Something wrong? <a href="https://github.com/smalik2811/quill/issues/new/choose">Report a problem</a>.</p>
+  </section>
+</main>
+
+<footer class="wrap">Quill is free software under the GPL v3. This page sets no cookies and loads nothing from other sites.<br>The mouse pointer is <a href="https://github.com/ful1e5/Bibata_Cursor">Bibata Modern Ice</a> by Abdulkaiz Khatri, also under the GPL v3 or later (<a href="bibata/CREDITS.txt">details</a>).</footer>
+
+<svg class="sr" aria-hidden="true"><symbol id="logo" viewBox="0 0 64 64"><mask id="m"><rect width="64" height="64" fill="#000"/><g transform="translate(29 30.25) rotate(-25) scale(.8)" stroke-linejoin="round"><path d="M0-18L15.500 15Q7.500 10 0 10T-15.500 15Z" fill="#fff" stroke="#fff" stroke-width="8"/><path d="M0-8L4.500 3H-4.500Z" fill="#000" stroke="#000" stroke-width="2"/></g></mask><rect x="4" y="4" width="56" height="56" rx="15" fill="none" stroke="currentColor" stroke-width="5"/><rect width="64" height="64" fill="currentColor" mask="url(#m)"/></symbol></svg>
+</body>
+</html>

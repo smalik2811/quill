@@ -1,0 +1,42 @@
+name: Website
+
+# Publishes site/ to https://smalik2811.github.io/quill/ when it changes.
+on:
+  push:
+    branches: [ release ]
+    paths: [ 'site/**', '.github/workflows/website.yml' ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: website
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Browsers keep files for a while. A new address for each version stops
+      # them from using an old style or script with a new page.
+      - name: Give the style and script this version's address
+        run: |
+          sed -i "s/?v=dev\"/?v=${GITHUB_SHA::12}\"/" site/index.html
+          test "$(grep -c "?v=${GITHUB_SHA::12}\"" site/index.html)" = 2
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Publish it
+        id: deploy
+        uses: actions/deploy-pages@v5
