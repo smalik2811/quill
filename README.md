@@ -9,7 +9,7 @@
 [![Go Version](https://img.shields.io/badge/Go-1.26+-00ADD8?logo=go&logoColor=white)](https://go.dev/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-**Control the mouse pointer from your keyboard, without leaving the home row.**
+**Control the mouse with your keyboard on Linux, without leaving the home row.**
 
 Press <kbd>CapsLock</kbd> and your keyboard becomes a mouse: <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> move the pointer, and nearby keys click, scroll and zoom. Press it again to type.
 
