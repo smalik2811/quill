@@ -360,6 +360,7 @@ function reset() {
 function takeOver() {
   if (live) return;
   live = true;
+  round++;
   reset();
   document.body.classList.add("live");
   tell("Your keyboard controls this screen now. Press Esc to leave.");
@@ -372,10 +373,10 @@ function leave() {
   document.body.classList.remove("live");
   tell("Turn CapsLock off if your keyboard still has it on.");
   setMode(false);
+  if (!calm) play();
 }
 // On click, not on press: the button hides, and hiding it halfway through a
-// click would lose the keyboard focus.
-$("start").addEventListener("click", () => { screen.focus({ preventScroll: true }); takeOver(); });
+// click would lose the keyboard focus. Clicks on the button arrive here too.
 screen.addEventListener("click", e => {
   screen.focus({ preventScroll: true });
   takeOver();
@@ -442,7 +443,8 @@ $("board").addEventListener("pointerdown", e => {
 });
 
 // --- until someone takes over, the demo plays itself, through the same keys
-const wait = ms => new Promise((ok, stop) => setTimeout(() => (live ? stop(new Error("taken over")) : ok()), ms));
+let round = 0; // goes up when someone takes over, which ends the playing
+const wait = (ms, mine = round) => new Promise((ok, stop) => setTimeout(() => (live || mine !== round ? stop(new Error("taken over")) : ok()), ms));
 async function tap(code, char) { press(code, char); await wait(110); release(code); await wait(60); }
 // Stops once it is over the element, or with "middle" only at its centre.
 async function goTo(el, { careful = false, middle = false } = {}) {

@@ -46,7 +46,8 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .intro { grid-area: intro; }
 .laptop { grid-area: laptop; scroll-margin: 1rem; display: grid; gap: .5rem; align-content: start; }
 .side { grid-area: side; display: flex; flex-direction: column; gap: .5rem; }
-.screen { position: relative; aspect-ratio: 2/1; background: var(--screen); border-radius: 14px; overflow: hidden; container-type: inline-size; color: #e9ecf8; user-select: none; cursor: none; } /* the demo has its own pointer; buttons still show the real one */
+.screen { position: relative; aspect-ratio: 2/1; background: var(--screen); border-radius: 14px; overflow: hidden; container-type: inline-size; color: #e9ecf8; user-select: none; cursor: pointer; }
+.live .screen { cursor: none; } /* the demo has its own pointer; buttons still show the real one */
 .screen:focus { outline: 4px solid var(--move); outline-offset: 4px; }
 [hidden] { display: none !important; }
 /* Sizes follow the screen's width, up to a limit for full screen. */
@@ -97,15 +98,13 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .pointer { position: absolute; z-index: 2; left: 0; top: 0; width: clamp(18px, 3.4cqw, 40px); overflow: visible; will-change: transform; }
 .pointer path { fill: #fff; stroke: #000; stroke-width: 17; transform-origin: 55px 17px; }
 .pointer.down path { fill: #ffb1a1; transform: scale(.86); }
-/* The main button: a big key, in a color that nothing else on the page has. */
-.start { --cta: #ffb81c; --side: #a86400; display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; max-width: 24rem; margin-top: 1.25rem; padding: .8rem 1rem .8rem 1.3rem; border: 0; border-radius: 14px; background: var(--cta); color: #1b1405; text-align: left; box-shadow: 0 6px 0 var(--side), 0 12px 28px rgb(255 184 28 / .28); font-family: Archivo, system-ui, sans-serif; cursor: pointer; animation: tap 5s 2s infinite; }
-.start b { display: block; font-size: 1.2rem; font-weight: 800; line-height: 1.25; } .start small { display: block; margin-top: .15rem; font-size: .9rem; font-weight: 550; }
-.start img { flex: none; transition: transform .15s ease-out; }
-.start:hover { background: #ffc94d; animation: none; } .start:hover img { transform: translate(-5px, -3px); }
-.start:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--side); } .start:active img { transform: translate(-5px, -3px) scale(.88); }
-@keyframes tap { 0%, 4%, 100% { transform: none; box-shadow: 0 6px 0 var(--side), 0 12px 28px rgb(255 184 28 / .28); } 2% { transform: translateY(5px); box-shadow: 0 1px 0 var(--side), 0 4px 12px rgb(255 184 28 / .28); } }
-.start:focus-visible { animation: none; outline: 3px solid var(--ink); outline-offset: 7px; }
-.live .start { display: none; }
+/* Until someone takes over, the demo plays behind a thin veil. */
+.veil { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgb(8 11 26 / .36); pointer-events: none; transition: opacity .4s ease-out, visibility 0s .4s, background .2s; }
+.screen:hover .veil { background: rgb(8 11 26 / .2); }
+.start { display: flex; align-items: center; gap: .6em; padding: .85rem 1.5rem .85rem 1.25rem; border: 0; border-radius: 10px; background: #fff; color: #17204a; box-shadow: 0 10px 36px rgb(0 0 0 / .45); font: 650 1.1rem/1.3 Archivo, system-ui, sans-serif; white-space: pre; pointer-events: auto; cursor: pointer; transition: transform .15s ease-out; }
+.start svg { width: 1.15em; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; } .start span { margin-left: -.6em; white-space: pre; }
+.screen:hover .start { transform: scale(1.04); } .start:active { transform: scale(.98) !important; } .start:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.live .veil { opacity: 0; visibility: hidden; } .live .start { pointer-events: none; }
 
 .tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; counter-reset: t; line-height: 1.75; }
 .tasks li { counter-increment: t; padding: .4rem 0 .4rem 2.4rem; position: relative; color: var(--soft); }
@@ -116,7 +115,7 @@ kbd { font: 650 .86em/1 Archivo, system-ui, sans-serif; display: inline-block; p
 .next:is(.say, .hint) { background: var(--nav-bg); color: var(--nav); font-weight: 650; padding: .6rem .9rem; border-radius: 10px; }
 .bar .next { background: #93e0c0; color: #17204a; font-weight: 700; animation: next 1.2s ease-in-out infinite alternate; } .bar .next:hover { background: #b9efd9; color: #17204a; }
 @keyframes next { to { box-shadow: 0 0 0 5px rgb(147 224 192 / .35); } }
-.say { margin: 0; min-height: 3.2em; } .say:empty { display: none; }
+.say { margin: 0; min-height: 3.2em; }
 
 .board { display: grid; gap: .4rem; padding: .6rem .6rem .75rem; background: color-mix(in srgb, var(--edge) 55%, var(--bg)); border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .row { display: flex; gap: .4rem; }
@@ -181,4 +180,4 @@ footer { color: var(--soft); padding-block: 5rem 2.5rem; font-size: .95rem; }
   #full span { display: none; } #full { padding: 0 .9em; } .icons { padding: .6em 1em; }
   .page { bottom: 46%; } .dialog { top: 56.5%; } .choices { padding: .8em; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .key { transition: none; } .bar .next, .start { animation: none; } #file, #file svg, #file em, #folder, #folder svg, #file.gone, #file.gone svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .key { transition: none; } .bar .next { animation: none; } .veil, .start { transition: none; } #file, #file svg, #file em, #folder, #folder svg, #file.gone, #file.gone svg { transition: none; } }
