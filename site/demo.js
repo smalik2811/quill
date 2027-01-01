@@ -142,7 +142,9 @@ function press(code, char) {
   held.set(code, 0);
   if (code === "KeyN" || code === "KeyE") {
     pointer.classList.add("down");
+    const onMenu = over(menu); // a click on the menu must not reach what is behind it
     menu.hidden = true;
+    if (onMenu) return;
     if (over(target)) { target.classList.add("done"); target.textContent = "Saved"; finish(1, 2); }
     if (over(other)) { target.classList.remove("done"); target.textContent = "Save"; }
     if (over(dot)) { dot.classList.add("done"); if (down("KeyA")) finish(3, 3); else if (live) tell("Good aim. Now try it while holding A."); }
@@ -160,8 +162,10 @@ function press(code, char) {
     pointer.classList.add("down");
     menu.hidden = false;
     finish(3, 4);
-    menu.style.left = Math.min(pos.x * 100, 84) + "%";
-    menu.style.top = Math.min(pos.y * 100, 76) + "%";
+    // Opens at the pointer, but never past the edge of the screen.
+    const room = (at, size, menuSize) => Math.max(0, Math.min(at * size, size - menuSize - 6)) + "px";
+    menu.style.left = room(pos.x, screen.clientWidth, menu.offsetWidth);
+    menu.style.top = room(pos.y, screen.clientHeight, menu.offsetHeight);
   }
 }
 function release(code) {
@@ -291,7 +295,7 @@ function frame(now) {
     if (over(target)) finish(1, 1);
     if (ws === 2 && over(label)) finish(2, 1);
   }
-  const hovered = pointing ? [target, other, file, folder, dot, full, ...goButtons].find(over) : undefined;
+  const hovered = pointing ? (over(menu) ? [...menu.children] : [target, other, file, folder, dot, full, ...goButtons]).find(over) : undefined;
   if (hovered !== wasHovered) {
     wasHovered?.classList.remove("over");
     hovered?.classList.add("over");
