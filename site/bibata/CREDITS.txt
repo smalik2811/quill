@@ -1,4 +1,4 @@
-The pointer in the demo and in preview.png is "left_ptr" from Bibata Modern Ice,
+The pointer on the website and in preview.png is "left_ptr" from Bibata Modern Ice,
 by Abdulkaiz Khatri (ful1e5) and the Bibata contributors.
 
 Project:  https://github.com/ful1e5/Bibata_Cursor
