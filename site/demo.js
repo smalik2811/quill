@@ -148,7 +148,7 @@ function press(code, char) {
     if (over(target)) { target.classList.add("done"); target.textContent = "Saved"; finish(1, 2); }
     if (over(other)) { target.classList.remove("done"); target.textContent = "Save"; }
     if (over(dot)) { dot.classList.add("done"); if (down("KeyA")) finish(3, 3); else if (live) tell("Good aim. Now try it while holding A."); }
-    if (over(file)) { drag = "file"; file.classList.add("dragged"); }
+    if (over(file) && !file.classList.contains("gone")) pickUp();
     else if (over(viewer)) drag = "picture";
     const go = goButtons.find(over);
     if (go) setWorkspace(+go.dataset.go);
@@ -179,18 +179,39 @@ function release(code) {
 }
 
 // --- workspaces 2 and 3
+function pickUp() {
+  drag = "file";
+  // Once it moves, the letter shrinks towards the pointer, wherever it was grabbed.
+  const s = screen.getBoundingClientRect(), r = file.querySelector("svg").getBoundingClientRect();
+  file.style.setProperty("--dx", s.left + pos.x * s.width - r.left - r.width / 2 + "px");
+  file.style.setProperty("--dy", s.top + pos.y * s.height - r.top - r.height / 2 + "px");
+}
+// The folder takes the letter from a little way off, and grows to show it.
+function nearFolder() {
+  const s = screen.getBoundingClientRect(), r = folder.getBoundingClientRect(), reach = r.width * 0.35;
+  const x = s.left + pos.x * s.width, y = s.top + pos.y * s.height;
+  return x > r.left - reach && x < r.right + reach && y > r.top - reach && y < r.bottom + reach;
+}
 function drop() {
   if (drag === "file") {
-    if (over(folder)) {
+    if (file.classList.contains("dragged") && nearFolder()) {
+      // Slides into the folder while the style shrinks it to nothing.
+      const s = screen.getBoundingClientRect(), r = folder.querySelector("svg").getBoundingClientRect();
       file.classList.add("gone");
+      moved.x += (r.left + r.width / 2 - s.left) / s.width - pos.x;
+      moved.y += (r.top + r.height / 2 - s.top) / s.height - pos.y;
+      placeFile();
       $("folder-name").textContent = "Sent (1)";
       finish(3, 1);
-    }
+    } else file.style.transform = "";
     moved = { x: 0, y: 0 };
-    file.style.transform = "";
     file.classList.remove("dragged");
+    folder.classList.remove("near");
   }
   drag = null;
+}
+function placeFile() {
+  file.style.transform = `translate(${moved.x * screen.clientWidth}px, ${moved.y * screen.clientHeight}px)`;
 }
 const PAGES = [
   ["Goose feathers", "The five outer feathers of each wing made the best pens."],
@@ -243,7 +264,9 @@ function dragBy(dx, dy) {
   if (drag === "file") {
     moved.x += dx;
     moved.y += dy;
-    file.style.transform = `translate(${moved.x * screen.clientWidth}px, ${moved.y * screen.clientHeight}px)`;
+    file.classList.add("dragged");
+    folder.classList.toggle("near", nearFolder());
+    placeFile();
   } else if (drag === "picture" && view.s > 1) {
     view.x += dx * screen.clientWidth / viewer.clientWidth;
     view.y += dy * screen.clientHeight / viewer.clientHeight;
@@ -295,7 +318,7 @@ function frame(now) {
     if (over(target)) finish(1, 1);
     if (ws === 2 && over(label)) finish(2, 1);
   }
-  const hovered = pointing ? (over(menu) ? [...menu.children] : [target, other, file, folder, dot, full, ...goButtons]).find(over) : undefined;
+  const hovered = pointing ? (drag === "file" ? [] : over(menu) ? [...menu.children] : [target, other, file, folder, dot, full, ...goButtons]).find(el => over(el) && !el.classList.contains("gone")) : undefined;
   if (hovered !== wasHovered) {
     wasHovered?.classList.remove("over");
     hovered?.classList.add("over");
