@@ -443,13 +443,15 @@ $("board").addEventListener("pointerdown", e => {
 // --- until someone takes over, the demo plays itself, through the same keys
 const wait = ms => new Promise((ok, stop) => setTimeout(() => (live ? stop(new Error("taken over")) : ok()), ms));
 async function tap(code, char) { press(code, char); await wait(110); release(code); await wait(60); }
-async function goTo(el, careful) {
-  for (let i = 0; i < 500 && !over(el); i++) {
+// Stops once it is over the element, or with "middle" only at its centre.
+async function goTo(el, { careful = false, middle = false } = {}) {
+  for (let i = 0; i < 500; i++) {
     const s = screen.getBoundingClientRect(), r = el.getBoundingClientRect();
     const dx = r.left + r.width / 2 - s.left - pos.x * s.width, dy = r.top + r.height / 2 - s.top - pos.y * s.height;
-    const near = careful && Math.hypot(dx, dy) < s.width * 0.03;
-    if (near && !down("KeyA")) press("KeyA");
-    for (const [code, want] of [["KeyL", dx > r.width / 3], ["KeyH", dx < -r.width / 3], ["KeyJ", dy > r.height / 3], ["KeyK", dy < -r.height / 3]]) {
+    const x = r.width * (middle ? 0.1 : 0.33), y = r.height * (middle ? 0.1 : 0.33);
+    if (middle ? Math.abs(dx) <= x && Math.abs(dy) <= y : over(el)) break;
+    if (careful && !down("KeyA") && Math.hypot(dx, dy) < s.width * 0.03) press("KeyA");
+    for (const [code, want] of [["KeyL", dx > x], ["KeyH", dx < -x], ["KeyJ", dy > y], ["KeyK", dy < -y]]) {
       if (want && !down(code)) press(code);
       if (!want && down(code)) release(code);
     }
@@ -482,9 +484,10 @@ async function play() {
       await chord("KeyZ", "KeyK", 2100); await wait(400);
 
       await goTo(goButtons[2]); await tap("KeyN"); await wait(500);
-      await goTo(file); press("KeyE"); await wait(200); await goTo(folder); await wait(150); release("KeyE"); await wait(600);
+      await goTo(file.querySelector("svg"), { middle: true }); await wait(150); press("KeyE"); await wait(200);
+      await goTo(folder.querySelector("svg"), { middle: true }); await wait(250); release("KeyE"); await wait(600);
       await tap("KeyQ"); await wait(800); await tap("KeyW"); await wait(600);
-      await goTo(dot, true); await tap("KeyE"); release("KeyA"); await wait(1800);
+      await goTo(dot, { careful: true }); await tap("KeyE"); release("KeyA"); await wait(1800);
     }
   } catch { /* taken over */ }
 }
