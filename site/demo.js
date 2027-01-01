@@ -361,7 +361,7 @@ function takeOver() {
   if (live) return;
   live = true;
   reset();
-  screen.classList.add("live");
+  document.body.classList.add("live");
   tell("Your keyboard controls this screen now. Press Esc to leave.");
   const box = laptop.getBoundingClientRect();
   if (box.top < 0 || box.bottom > innerHeight) laptop.scrollIntoView({ behavior: calm ? "auto" : "smooth" });
@@ -369,12 +369,13 @@ function takeOver() {
 function leave() {
   if (!live) return;
   live = false;
-  screen.classList.remove("live");
+  document.body.classList.remove("live");
   tell("Turn CapsLock off if your keyboard still has it on.");
   setMode(false);
 }
 // On click, not on press: the button hides, and hiding it halfway through a
-// click would lose the keyboard focus. Clicks on the button arrive here too.
+// click would lose the keyboard focus.
+$("start").addEventListener("click", () => { screen.focus({ preventScroll: true }); takeOver(); });
 screen.addEventListener("click", e => {
   screen.focus({ preventScroll: true });
   takeOver();
