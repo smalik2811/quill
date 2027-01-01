@@ -34,9 +34,10 @@
         <h1>Move the mouse without touching it.</h1>
         <p class="lead">Press <kbd>CapsLock</kbd> and your keyboard moves the pointer, clicks and scrolls. Press it again and you are typing. Quill is free, and made for <a href="https://omarchy.org">Omarchy</a> on <a href="#install">x86 PCs</a>.</p>
       </div>
-      <div class="laptop">
+      <div class="laptop" id="laptop">
       <div class="screen" id="screen" tabindex="0" role="application" aria-label="Quill demo. Press Enter to start and Escape to leave. The keys are listed below." aria-describedby="say">
-        <div class="bar"><span>1</span><span>2</span><span>3</span><i class="mode" id="mode"></i><b id="mode-name">Keyboard mode</b></div>
+        <div class="bar"><button type="button" data-go="1" aria-label="Workspace 1: move, click, scroll and type">1</button><button type="button" data-go="2" aria-label="Workspace 2: zoom">2</button><button type="button" data-go="3" aria-label="Workspace 3: drag, go back, aim and right-click">3</button><i class="mode" id="mode"></i><b id="mode-name">Keyboard mode</b><button type="button" id="full" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="full-name">Full screen</span></button></div>
+        <div data-ws="1">
         <div class="win note"><p>notes.txt</p><div id="note"></div></div>
         <div class="win page"><p>Quill feather</p>
           <div class="scroller" id="scroller">
@@ -49,20 +50,53 @@
           </div>
         </div>
         <div class="win dialog"><p>Save changes?</p><div class="choices"><span class="target" id="target">Save</span><span id="other">Not now</span></div></div>
+        </div>
+        <div data-ws="2" hidden>
+          <div class="win photo"><p>desk.svg</p><div class="viewer" id="viewer">
+            <svg id="picture" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <path fill="#39477f" d="M0 0H400V200H0z"/><path fill="#6b4a3a" d="M0 128H400V200H0z"/><path fill="#7d5847" d="M0 128H400V133H0z"/>
+              <path fill="#f3ead6" d="M96 142L214 138 232 186 84 190z"/><path fill="none" stroke="#9a8f7c" stroke-width="1.5" d="M108 150L204 147M106 158L208 155M103 166L196 163M101 174L150 172"/>
+              <path fill="#eceef6" d="M186 160C196 112 226 62 276 34 282 78 250 122 196 150z"/><path fill="none" stroke="#8f9bd0" stroke-width="2" d="M178 168C196 124 226 84 266 46"/><path fill="none" stroke="#b9c2e6" d="M206 122L204 104M220 102L220 82M236 82L240 60M212 126L232 122M228 104L250 96M244 84L266 70"/>
+              <g transform="translate(-44)"><path fill="#1b2340" d="M300 118h40v10l10 12v34q0 6-6 6h-48q-6 0-6-6v-34l10-12z"/><path fill="#c9a24b" d="M298 108h44v11h-44z"/>
+              <path fill="#f3ead6" d="M297 146h46v24h-46z"/><text x="320" y="154" font-size="5" font-weight="700">INK</text><text x="320" y="161" font-size="2">You found the small print.</text><text x="320" y="165" font-size="2">No mouse needed.</text><path id="label" fill="none" d="M312 147h18v22h-18z"/><path id="print" fill="none" d="M304 157h32v9h-32z"/></g>
+            </svg>
+          </div></div>
+        </div>
+        <div data-ws="3" hidden>
+          <div class="win files"><p>Files</p>
+            <div class="icons"><span id="file"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h12l6 6v20H7zM19 3v6h6M11 15h10M11 20h10"/></svg>letter.txt</span><span id="folder"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 7h10l3 4h13v15H3z"/></svg><em id="folder-name">Sent</em></span></div></div>
+          <div class="win aim"><p>Small target</p><i id="dot-target"></i></div>
+          <div class="win web"><p><i class="go" id="go-back"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23 16H9M15 10l-6 6 6 6"/></svg></i><i class="go" id="go-next"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16H23M17 10l6 6-6 6"/></svg></i>Browser</p><div class="article"><strong id="web-title"></strong><span id="web-text"></span></div></div>
+        </div>
         <div class="menu" id="menu" hidden>Copy<br>Paste<br>Select all</div>
         <svg class="pointer" id="pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v17l4.6-4.2L11.600 21.500l3-1.300-3-6.500H18z"/></svg>
         <button class="start" id="start" type="button">Try it with your keyboard</button>
       </div>
+      <p class="hint" id="hint" aria-hidden="true"></p>
       <div class="tray"><div class="board" id="board" aria-hidden="true"></div></div>
       </div>
       <div class="side">
       <p class="say" id="say" role="status">Watch it work, or take over.<span class="touch"> Use the keys under the screen.</span></p>
-      <ol class="tasks" id="tasks">
+      <ol class="tasks" data-tasks="1">
         <li>Press <kbd>CapsLock</kbd></li>
         <li>Move onto <b>Save</b> with <span class="keys"><kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></span></li>
         <li>Click it with <kbd>N</kbd></li>
         <li>Hold <kbd>S</kbd> and press <kbd>J</kbd> to scroll</li>
         <li>Press <kbd>CapsLock</kbd> again and type</li>
+      </ol>
+      <ol class="tasks" data-tasks="2" hidden>
+        <li>Press <kbd>CapsLock</kbd></li>
+        <li>Move onto the <b>ink label</b></li>
+        <li>Hold <kbd>Z</kbd> and <kbd>J</kbd> to zoom in</li>
+        <li>Hold <kbd>N</kbd> and drag the small print up</li>
+        <li>Hold <kbd>Z</kbd> and <kbd>K</kbd> to zoom back out</li>
+      </ol>
+      <ol class="tasks" data-tasks="3" hidden>
+        <li>Press <kbd>CapsLock</kbd></li>
+        <li>Hold <kbd>N</kbd> to drag the letter to <b>Sent</b></li>
+        <li>Go back with <kbd>Q</kbd>, forward with <kbd>W</kbd></li>
+        <li>Hold <kbd>A</kbd> to aim, click the dot with <kbd>N</kbd></li>
+        <li>Right-click with <kbd>M</kbd></li>
       </ol>
       </div>
     </div>
